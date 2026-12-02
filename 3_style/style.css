@@ -1,0 +1,354 @@
+/* ==========================================================================
+   Kitchen Safety & Culinary Simulator - Stylesheet
+   Clean, high-contrast, kid- & mobile-friendly design
+   ========================================================================== */
+
+:root {
+  --bg-dark: #1e242b;
+  --panel-bg: #ffffff;
+  --panel-border: #d8dee6;
+  --text-main: #1f2933;
+  --text-muted: #52606d;
+  --accent-blue: #2563eb;
+  --accent-green: #16a34a;
+  --accent-amber: #d97706;
+  --accent-red: #dc2626;
+  --floor-tile-a: #f4f1ea;
+  --floor-tile-b: #eae5da;
+  --radius-md: 12px;
+  --shadow-soft: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+}
+
+#game-shell {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --- TOP HUD --- */
+#top-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-card {
+  background: var(--panel-bg);
+  border: 2px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.recipe-card {
+  flex: 1 1 320px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.badge {
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+#recipe-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.step-list {
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.step-item.active {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.status-cluster {
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.metric-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.metric-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.safety-box {
+  flex: 1;
+}
+
+.safety-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.meter-track {
+  width: 100%;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--accent-green);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+/* --- VIEWPORT & CANVAS --- */
+#viewport-container {
+  position: relative;
+  width: 100%;
+  background: #2b333d;
+  border-radius: var(--radius-md);
+  border: 3px solid #3e4c59;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#kitchen-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 62vh;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 10;
+  text-align: center;
+  max-width: 90%;
+  transition: opacity 0.2s ease;
+}
+
+.interact-banner {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fef3c7;
+  color: #78350f;
+  border: 2px solid #f59e0b;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  z-index: 9;
+  white-space: nowrap;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* --- BOTTOM HUD --- */
+#bottom-hud {
+  background: var(--panel-bg);
+  border: 2px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hygiene-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid #cbd5e1;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.clean {
+  background: var(--accent-green);
+}
+
+.status-dot.dirty {
+  background: var(--accent-red);
+}
+
+.hotbar {
+  display: flex;
+  gap: 10px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.slot.active {
+  border-color: var(--accent-blue);
+  background: #eff6ff;
+}
+
+.slot-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.slot-icon {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.slot-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* --- MOBILE / TOUCH CONTROLS --- */
+.touch-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 4px;
+}
+
+.pad-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.pad-btn:active {
+  background: #cbd5e1;
+}
+
+.action-btn {
+  height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.action-btn:active {
+  background: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+  .metric-value {
+    font-size: 1.15rem;
+  }
+  #bottom-hud {
+    justify-content: center;
+  }
+}

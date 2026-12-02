@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kitchen Safety &amp; Culinary Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- TOP HUD: Recipe Card (Left) + Shift Timer & Safety Rating (Right) -->
+    <header id="top-hud">
+      <section class="hud-card recipe-card" aria-label="Active Recipe">
+        <div class="card-header">
+          <span class="badge">ORDER #1</span>
+          <h1 id="recipe-title">Grilled Chicken Sandwich</h1>
+        </div>
+        <ul id="recipe-steps" class="step-list">
+          <li class="step-item active">1. Walk to a station to inspect it</li>
+          <li class="step-item">2. Keep hands &amp; surfaces clean</li>
+          <li class="step-item">3. Cook safely &amp; serve!</li>
+        </ul>
+      </section>
+
+      <section class="hud-card status-cluster" aria-label="Shift Status">
+        <div class="metric-box">
+          <span class="metric-label">SHIFT TIMER</span>
+          <span id="shift-timer" class="metric-value">03:00</span>
+        </div>
+        <div class="metric-box safety-box">
+          <div class="safety-header">
+            <span class="metric-label">SAFETY RATING</span>
+            <span id="safety-score-text" class="metric-value">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="safety-meter-fill" class="meter-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+      </section>
+    </header>
+
+    <!-- MAIN VIEWPORT: Top-Down 2D Kitchen Canvas -->
+    <main id="viewport-container">
+      <canvas id="kitchen-canvas" width="800" height="500"></canvas>
+
+      <!-- Floating Toast for Safety Alerts & Station Feedback -->
+      <div id="feedback-toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Contextual Interaction Prompt -->
+      <div id="interact-prompt" class="interact-banner hidden">
+        <span id="interact-text">Press <strong>E</strong> or <strong>Tap</strong> to use Station</span>
+      </div>
+    </main>
+
+    <!-- BOTTOM HUD: Inventory Hotbar, Hygiene Status & Mobile Controls -->
+    <footer id="bottom-hud">
+      <div class="hygiene-pill" id="hands-status">
+        <span class="status-dot clean"></span>
+        <span>Hands: <strong>Clean</strong></span>
+      </div>
+
+      <div class="hotbar" aria-label="Chef Inventory">
+        <div class="slot active" id="slot-held" title="Held Item">
+          <span class="slot-label">HANDS</span>
+          <span class="slot-icon" id="held-icon">👐</span>
+          <span class="slot-name" id="held-name">Empty</span>
+        </div>
+        <div class="slot" id="slot-ppe" title="Protective Gear">
+          <span class="slot-label">GEAR</span>
+          <span class="slot-icon" id="ppe-icon">🧤</span>
+          <span class="slot-name" id="ppe-name">None</span>
+        </div>
+      </div>
+
+      <!-- Touch / On-Screen Action Controls for Phones & Tablets -->
+      <div class="touch-controls" aria-label="Touch Controls">
+        <div class="dpad">
+          <button type="button" class="pad-btn" data-dir="up" aria-label="Move Up">▲</button>
+          <div class="dpad-mid">
+            <button type="button" class="pad-btn" data-dir="left" aria-label="Move Left">◀</button>
+            <button type="button" class="pad-btn" data-dir="down" aria-label="Move Down">▼</button>
+            <button type="button" class="pad-btn" data-dir="right" aria-label="Move Right">▶</button>
+          </div>
+        </div>
+        <button type="button" id="btn-mobile-interact" class="action-btn">USE</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Scripts loaded in order: DATA -> ENGINE -->
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
