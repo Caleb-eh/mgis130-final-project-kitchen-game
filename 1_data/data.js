@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Kitchen Safety & Culinary Simulator - Data Layer (data.js)
-   Contains kitchen stations, recipes, ingredients, and safety rules.
+   Kitchen Safety & Culinary Simulator - Data Layer (1_data/data.js)
+   Contains kitchen stations, Papa's-style recipes, ingredients, and rules.
    ========================================================================== */
 
 const KITCHEN_STATIONS = [
@@ -8,115 +8,140 @@ const KITCHEN_STATIONS = [
     id: "fridge",
     name: "Fridge & Pantry",
     icon: "🧊",
-    x: 40,
+    x: 35,
     y: 35,
-    width: 140,
-    height: 75,
-    color: "#38bdf8",
-    borderColor: "#0284c7",
-    description: "Grab raw ingredients like chicken, lettuce, and buns."
+    width: 145,
+    height: 85,
+    description: "Open the fridge and pantry to gather ingredients into your basket."
   },
   {
     id: "sink",
     name: "Hand & Dish Sink",
     icon: "🚰",
-    x: 230,
+    x: 225,
     y: 35,
-    width: 140,
-    height: 75,
-    color: "#60a5fa",
-    borderColor: "#1d4ed8",
-    description: "Wash hands with soap and clean dirty cutting boards."
+    width: 145,
+    height: 85,
+    description: "Scrub hands and rinse vegetables until dirt and germs are gone."
   },
   {
     id: "prep",
     name: "Prep Counter",
     icon: "🔪",
-    x: 420,
+    x: 415,
     y: 35,
-    width: 160,
-    height: 75,
-    color: "#fbbf24",
-    borderColor: "#b45309",
-    description: "Chop veggies safely using the claw grip."
+    width: 165,
+    height: 85,
+    description: "Chop ingredients safely on the cutting board."
   },
   {
     id: "stove",
     name: "Stove & Oven",
     icon: "🍳",
-    x: 620,
+    x: 625,
     y: 35,
     width: 140,
-    height: 75,
-    color: "#f87171",
-    borderColor: "#b91c1c",
-    description: "Cook food to safe temperatures and watch for smoke!"
+    height: 85,
+    description: "Equip oven mitts, cook food to safe temps, and stir so nothing burns!"
   },
   {
     id: "safety",
-    name: "Safety Station",
+    name: "Fire Safety Station",
     icon: "🧯",
-    x: 40,
-    y: 385,
-    width: 170,
-    height: 75,
-    color: "#fb923c",
-    borderColor: "#c2410c",
-    description: "Equip Oven Mitts, Fire Extinguisher, or First-Aid Kit."
+    x: 35,
+    y: 380,
+    width: 165,
+    height: 85,
+    description: "Grab the Fire Extinguisher in case a stove fire breaks out!"
   },
   {
     id: "plating",
     name: "Plating Window",
     icon: "🍽️",
-    x: 590,
-    y: 385,
+    x: 595,
+    y: 380,
     width: 170,
-    height: 75,
-    color: "#4ade80",
-    borderColor: "#15803d",
-    description: "Assemble and serve your completed dish."
+    height: 85,
+    description: "Arrange the finished meal to match the order diagram."
   }
 ];
 
 const SAFETY_RULES = {
   NO_HANDWASH: {
     penalty: 15,
-    message: "Safety Alert: Wash your hands after touching raw chicken before handling fresh food!"
+    message: "Safety Alert: Wash your hands at the sink after handling raw meat or fish!"
   },
-  DIRTY_BOARD: {
-    penalty: 15,
-    message: "Safety Alert: Clean the cutting board after raw meat before chopping produce!"
+  UNWASHED_PRODUCE: {
+    penalty: 10,
+    message: "Hygiene Alert: Rinse fresh produce at the sink before chopping or plating!"
   },
   NO_OVEN_MITTS: {
     penalty: 10,
-    message: "Ouch! Always equip Oven Mitts at the Safety Station before touching hot pans!"
+    message: "Ouch! Put on Oven Mitts inside the Stove station before handling hot pans!"
   },
-  WATER_ON_GREASE_FIRE: {
-    penalty: 35,
-    message: "DANGER! Never throw water on a grease fire! Use a Pan Lid, Baking Soda, or Extinguisher."
+  STOVE_FIRE: {
+    penalty: 25,
+    message: "FIRE! Run to the Fire Safety Station, grab the Extinguisher, and put it out!"
   },
-  UNDERCOOKED_MEAT: {
-    penalty: 20,
-    message: "Health Hazard: Chicken must reach 165°F (74°C) on the meat thermometer before serving!"
+  OVERTIME: {
+    penalty: 10,
+    message: "Ticket Delayed: You went past the recommended order time!"
   }
 };
 
 const RECIPES = [
   {
-    id: "chicken_sandwich",
-    name: "Grilled Chicken Sandwich",
-    difficulty: "Starter",
-    timeLimit: 180,
+    id: "steak_asparagus",
+    name: "Steak & Asparagus",
+    difficulty: "Classic",
+    recommendedTime: 120,
+    description: "Seared sirloin steak paired with crisp, garlic-roasted asparagus spears.",
     ingredients: [
-      { id: "raw_chicken", name: "Raw Chicken", icon: "🍗", state: "raw", isRawMeat: true },
-      { id: "lettuce", name: "Fresh Lettuce", icon: "🥬", state: "whole", isRawMeat: false },
-      { id: "bun", name: "Toasted Bun", icon: "🍔", state: "ready", isRawMeat: false }
+      { id: "raw_steak", name: "Raw Sirloin Steak", icon: "🥩", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
+      { id: "asparagus", name: "Fresh Asparagus", icon: "🥦", category: "fridge", needsWash: true, needsChop: true, needsCook: true, plateZone: "right" },
+      { id: "garlic_butter", name: "Herb Butter", icon: "🧈", category: "pantry", needsWash: false, needsChop: false, needsCook: false, plateZone: "top" }
     ],
     steps: [
-      "Grab Raw Chicken from the Fridge",
-      "Cook Chicken to 165°F at the Stove (use Oven Mitts!)",
-      "Wash hands at the Sink, then chop Lettuce at Prep",
-      "Serve at the Plating Window"
+      "1. Fridge & Pantry: Collect Steak, Asparagus & Herb Butter",
+      "2. Sink: Wash hands & scrub Asparagus clean",
+      "3. Prep & Stove: Trim Asparagus, wear Oven Mitts & sear Steak",
+      "4. Plating Window: Plate according to the order ticket"
+    ]
+  },
+  {
+    id: "salmon_potatoes",
+    name: "Salmon & Potatoes",
+    difficulty: "Medium",
+    recommendedTime: 140,
+    description: "Pan-seared Atlantic salmon fillet with golden diced baby potatoes.",
+    ingredients: [
+      { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
+      { id: "potatoes", name: "Baby Potatoes", icon: "🥔", category: "pantry", needsWash: true, needsChop: true, needsCook: true, plateZone: "right" },
+      { id: "lemon", name: "Fresh Lemon", icon: "🍋", category: "fridge", needsWash: true, needsChop: true, needsCook: false, plateZone: "top" }
+    ],
+    steps: [
+      "1. Fridge & Pantry: Collect Salmon, Potatoes & Lemon",
+      "2. Sink: Wash hands & scrub Potatoes and Lemon",
+      "3. Prep & Stove: Dice Potatoes, slice Lemon & sear Salmon",
+      "4. Plating Window: Plate according to the order ticket"
+    ]
+  },
+  {
+    id: "chicken_rice",
+    name: "Grilled Chicken & Rice",
+    difficulty: "Starter",
+    recommendedTime: 110,
+    description: "Juicy grilled chicken breast served over fluffy steamed jasmine rice.",
+    ingredients: [
+      { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
+      { id: "jasmine_rice", name: "Jasmine Rice", icon: "🍚", category: "pantry", needsWash: false, needsChop: false, needsCook: true, plateZone: "right" },
+      { id: "scallions", name: "Green Scallions", icon: "🥬", category: "fridge", needsWash: true, needsChop: true, needsCook: false, plateZone: "top" }
+    ],
+    steps: [
+      "1. Fridge & Pantry: Collect Chicken, Rice & Scallions",
+      "2. Sink: Wash hands & rinse Scallions clean",
+      "3. Prep & Stove: Chop Scallions & grill Chicken to 165°F",
+      "4. Plating Window: Plate according to the order ticket"
     ]
   }
 ];

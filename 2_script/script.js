@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Kitchen Safety & Culinary Simulator - Core Engine (script.js)
-   Milestone 1: Top-Down 2D Movement, Collision, HUD & Station Interaction
+   Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
+   Step 1: Papa's-style Recipe Selector + Custom Top-Down Station Visuals
    ========================================================================== */
 
 (function () {
@@ -9,6 +9,11 @@
   // --- DOM REFERENCES ---
   const canvas = document.getElementById("kitchen-canvas");
   const ctx = canvas.getContext("2d");
+
+  const orderBadgeEl = document.getElementById("order-badge");
+  const recipeTitleEl = document.getElementById("recipe-title");
+  const recipeStepsEl = document.getElementById("recipe-steps");
+  const changeRecipeBtn = document.getElementById("btn-change-recipe");
 
   const timerEl = document.getElementById("shift-timer");
   const safetyTextEl = document.getElementById("safety-score-text");
@@ -24,35 +29,48 @@
   const handsStatusEl = document.getElementById("hands-status");
   const mobileInteractBtn = document.getElementById("btn-mobile-interact");
 
+  const recipePickerOverlay = document.getElementById("recipe-picker-overlay");
+  const recipeCardsGrid = document.getElementById("recipe-cards-grid");
+  const stationOverlay = document.getElementById("station-overlay");
+  const stationModalTitle = document.getElementById("station-modal-title");
+  const stationModalBody = document.getElementById("station-modal-body");
+  const closeStationBtn = document.getElementById("btn-close-station");
+
   // --- GAME STATE ---
   const state = {
+    activeRecipe: null,
+    orderCount: 0,
     safetyScore: 100,
-    timeRemaining: RECIPES[0].timeLimit,
-    heldItem: null,
-    equippedGear: null,
+    timeRemaining: 0,
+    overtimeSeconds: 0,
+    basket: [],
+    hasExtinguisher: false,
+    stoveOnFire: false,
     contaminatedHands: false,
     nearbyStation: null,
-    targetPoint: null, // Used when tapping/clicking on the floor to move
+    activeMinigame: null,
+    targetPoint: null,
+    animTime: 0,
     chef: {
       x: 400,
       y: 260,
       radius: 20,
-      speed: 220 // pixels per second
+      speed: 225
     }
   };
 
   // --- INPUT TRACKING ---
-  const keys = {
-    up: false,
-    down: false,
-    left: false,
-    right: false
-  };
-
+  const keys = { up: false, down: false, left: false, right: false };
   let toastTimeout = null;
 
-  // --- HELPER: SHOW FEEDBACK TOAST ---
-  function showToast(message, durationMs = 2600) {
+  function formatSeconds(totalSec) {
+    const abs = Math.floor(Math.abs(totalSec));
+    const mins = Math.floor(abs / 60);
+    const secs = abs % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function showToast(message, durationMs = 2800) {
     toastEl.textContent = message;
     toastEl.classList.remove("hidden");
     if (toastTimeout) clearTimeout(toastTimeout);
@@ -61,14 +79,69 @@
     }, durationMs);
   }
 
-  // --- HELPER: UPDATE HUD ---
-  function updateHUD() {
-    // Timer formatting MM:SS
-    const mins = Math.floor(Math.max(0, state.timeRemaining) / 60);
-    const secs = Math.floor(Math.max(0, state.timeRemaining) % 60);
-    timerEl.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  // --- RENDER RECIPE PICKER CARDS ---
+  function renderRecipePicker() {
+    recipeCardsGrid.innerHTML = "";
+    RECIPES.forEach((recipe) => {
+      const card = document.createElement("div");
+      card.className = "ticket-card";
+      const iconsStr = recipe.ingredients.map((i) => i.icon).join(" ");
+      card.innerHTML = `
+        <div class="ticket-top">
+          <span>${recipe.difficulty.toUpperCase()}</span>
+          <span class="ticket-time">⏱ ${formatSeconds(recipe.recommendedTime)}</span>
+        </div>
+        <div class="ticket-title">${recipe.name}</div>
+        <div class="ticket-desc">${recipe.description}</div>
+        <div class="ticket-icons">${iconsStr}</div>
+        <button type="button" class="start-ticket-btn">Cook This Order</button>
+      `;
+      card.querySelector(".start-ticket-btn").addEventListener("click", () => {
+        selectRecipe(recipe);
+      });
+      recipeCardsGrid.appendChild(card);
+    });
+  }
 
-    // Safety Meter
+  function selectRecipe(recipe) {
+    state.activeRecipe = recipe;
+    state.orderCount += 1;
+    state.timeRemaining = recipe.recommendedTime;
+    state.overtimeSeconds = 0;
+    state.basket = [];
+    state.hasExtinguisher = false;
+    state.stoveOnFire = false;
+    state.contaminatedHands = false;
+    state.targetPoint = null;
+    state.chef.x = 400;
+    state.chef.y = 260;
+
+    orderBadgeEl.textContent = `ORDER #${state.orderCount}`;
+    recipeTitleEl.textContent = recipe.name;
+    changeRecipeBtn.classList.remove("hidden");
+
+    recipeStepsEl.innerHTML = recipe.steps
+      .map((step, idx) => `<li class="step-item ${idx === 0 ? "active" : ""}">${step}</li>`)
+      .join("");
+
+    recipePickerOverlay.classList.add("hidden");
+    updateHUD();
+    showToast(`Order #${state.orderCount}: ${recipe.name}! Walk to a station and press E or USE.`);
+  }
+
+  // --- UPDATE HUD ---
+  function updateHUD() {
+    if (!state.activeRecipe) {
+      timerEl.textContent = "--:--";
+      timerEl.classList.remove("overtime");
+    } else if (state.timeRemaining > 0) {
+      timerEl.textContent = formatSeconds(state.timeRemaining);
+      timerEl.classList.remove("overtime");
+    } else {
+      timerEl.textContent = `+${formatSeconds(state.overtimeSeconds)}`;
+      timerEl.classList.add("overtime");
+    }
+
     safetyTextEl.textContent = `${state.safetyScore}%`;
     safetyFillEl.style.width = `${state.safetyScore}%`;
     if (state.safetyScore > 70) {
@@ -79,26 +152,24 @@
       safetyFillEl.style.backgroundColor = "#dc2626";
     }
 
-    // Inventory Slots
-    if (state.heldItem) {
-      heldIconEl.textContent = state.heldItem.icon;
-      heldNameEl.textContent = state.heldItem.name;
+    if (state.basket.length > 0) {
+      heldIconEl.textContent = state.basket.map((i) => i.icon).join("");
+      heldNameEl.textContent = `${state.basket.length} Item${state.basket.length > 1 ? "s" : ""}`;
     } else {
-      heldIconEl.textContent = "👐";
+      heldIconEl.textContent = "🧺";
       heldNameEl.textContent = "Empty";
     }
 
-    if (state.equippedGear) {
-      ppeIconEl.textContent = state.equippedGear.icon;
-      ppeNameEl.textContent = state.equippedGear.name;
+    if (state.hasExtinguisher) {
+      ppeIconEl.textContent = "🧯";
+      ppeNameEl.textContent = "Extinguisher";
     } else {
-      ppeIconEl.textContent = "🧤";
+      ppeIconEl.textContent = "🧯";
       ppeNameEl.textContent = "None";
     }
 
-    // Hands Hygiene Indicator
     if (state.contaminatedHands) {
-      handsStatusEl.innerHTML = `<span class="status-dot dirty"></span><span>Hands: <strong>Raw Poultry!</strong></span>`;
+      handsStatusEl.innerHTML = `<span class="status-dot dirty"></span><span>Hands: <strong>Wash Needed!</strong></span>`;
     } else {
       handsStatusEl.innerHTML = `<span class="status-dot clean"></span><span>Hands: <strong>Clean</strong></span>`;
     }
@@ -132,7 +203,6 @@
     return true;
   }
 
-  // --- FIND NEAREST STATION WITHIN REACH ---
   function findNearbyStation() {
     const reach = state.chef.radius + 26;
     for (const station of KITCHEN_STATIONS) {
@@ -143,35 +213,99 @@
     return null;
   }
 
-  // --- STATION INTERACTION (MILESTONE 1 PREVIEW) ---
+  // --- OPEN / CLOSE STATION INTERACTION ---
+  function openStationModal(station) {
+    state.activeMinigame = station.id;
+    state.targetPoint = null;
+    stationModalTitle.textContent = `${station.icon} ${station.name}`;
+
+    // Fire emergency handling when interacting with Stove or Fire Safety Station
+    if (station.id === "safety") {
+      state.hasExtinguisher = true;
+      stationModalBody.innerHTML = `
+        <p style="font-size:1rem; margin-bottom:12px;">
+          🧯 You grabbed the <strong>Class K &amp; ABC Kitchen Fire Extinguisher</strong>!
+        </p>
+        <p style="color:#475569; font-size:0.9rem;">
+          ${state.stoveOnFire
+            ? "The stove is on fire! Close this window, walk to the Stove, and press USE to put it out!"
+            : "Keep this handy—if the stove ever catches fire, exit the stove screen and use this extinguisher."}
+        </p>
+      `;
+    } else if (station.id === "stove" && state.stoveOnFire) {
+      if (state.hasExtinguisher) {
+        state.stoveOnFire = false;
+        state.hasExtinguisher = false;
+        stationModalBody.innerHTML = `
+          <p style="font-size:1.05rem; color:#16a34a; font-weight:700; margin-bottom:8px;">
+            ✅ Fire Extinguished Safely!
+          </p>
+          <p style="color:#475569; font-size:0.9rem;">
+            Great job using the extinguisher instead of water! The stove is safe again.
+          </p>
+        `;
+      } else {
+        stationModalBody.innerHTML = `
+          <p style="font-size:1.05rem; color:#dc2626; font-weight:800; margin-bottom:8px;">
+            🔥 THE STOVE IS ON FIRE!
+          </p>
+          <p style="color:#475569; font-size:0.9rem;">
+            You cannot cook right now! Exit this screen, run to the <strong>Fire Safety Station</strong> in the bottom-left corner, grab the <strong>Fire Extinguisher</strong>, and come back!
+          </p>
+        `;
+      }
+    } else {
+      // Placeholder frame ready for Step 2's 5 interactive minigames
+      stationModalBody.innerHTML = `
+        <p style="font-size:1rem; font-weight:700; margin-bottom:8px;">${station.name} Ready</p>
+        <p style="color:#475569; font-size:0.9rem; margin-bottom:14px;">${station.description}</p>
+        <p style="background:#f1f5f9; padding:10px; border-radius:8px; font-size:0.85rem; color:#334155;">
+          Step 1 Station View active! In Step 2, this screen becomes the interactive <strong>${station.name}</strong> minigame.
+        </p>
+      `;
+    }
+
+    stationOverlay.classList.remove("hidden");
+    updateHUD();
+  }
+
+  function closeStationModal() {
+    state.activeMinigame = null;
+    stationOverlay.classList.add("hidden");
+  }
+
   function interactWithStation() {
+    if (!state.activeRecipe) {
+      showToast("Pick an order ticket first!");
+      return;
+    }
+    if (state.activeMinigame) {
+      closeStationModal();
+      return;
+    }
     if (!state.nearbyStation) {
       showToast("Walk close to a kitchen station first!");
       return;
     }
-
-    const st = state.nearbyStation;
-    // Milestone 1 quick test interactions so the player can test pickups & hygiene
-    if (st.id === "fridge") {
-      state.heldItem = { name: "Raw Chicken", icon: "🍗" };
-      state.contaminatedHands = true;
-      showToast("Picked up Raw Chicken! Careful: your hands now have raw poultry germs.");
-    } else if (st.id === "sink") {
-      state.contaminatedHands = false;
-      showToast("Washed hands with warm water and soap for 20 seconds! Hands are clean.");
-    } else if (st.id === "safety") {
-      state.equippedGear = { name: "Oven Mitts", icon: "🧤" };
-      showToast("Equipped Heat-Resistant Oven Mitts!");
-    } else {
-      showToast(`${st.icon} ${st.name}: ${st.description}`);
-    }
-
-    updateHUD();
+    openStationModal(state.nearbyStation);
   }
 
-  // --- INPUT LISTENERS (KEYBOARD, TOUCH D-PAD & CANVAS TAP) ---
+  // --- INPUT LISTENERS ---
+  changeRecipeBtn.addEventListener("click", () => {
+    closeStationModal();
+    recipePickerOverlay.classList.remove("hidden");
+  });
+
+  closeStationBtn.addEventListener("click", closeStationModal);
+
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
+    if (key === "escape" && state.activeMinigame) {
+      closeStationModal();
+      return;
+    }
+    if (!state.activeRecipe || state.activeMinigame) return;
+
     if (key === "w" || e.key === "ArrowUp") { keys.up = true; state.targetPoint = null; }
     if (key === "s" || e.key === "ArrowDown") { keys.down = true; state.targetPoint = null; }
     if (key === "a" || e.key === "ArrowLeft") { keys.left = true; state.targetPoint = null; }
@@ -191,11 +325,11 @@
     if (key === "d" || e.key === "ArrowRight") keys.right = false;
   });
 
-  // On-screen D-pad support for phones & tablets
   document.querySelectorAll(".pad-btn").forEach((btn) => {
     const dir = btn.dataset.dir;
     const press = (e) => {
       e.preventDefault();
+      if (!state.activeRecipe || state.activeMinigame) return;
       keys[dir] = true;
       state.targetPoint = null;
     };
@@ -210,15 +344,15 @@
 
   mobileInteractBtn.addEventListener("click", interactWithStation);
 
-  // Tap/Click anywhere on the canvas to walk there (or interact if tapping a nearby station)
   canvas.addEventListener("pointerdown", (e) => {
+    if (!state.activeRecipe || state.activeMinigame) return;
+
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
     const clickX = (e.clientX - rect.left) * scaleX;
     const clickY = (e.clientY - rect.top) * scaleY;
 
-    // If player clicks directly on the station they are already standing next to, interact!
     if (
       state.nearbyStation &&
       clickX >= state.nearbyStation.x &&
@@ -235,25 +369,38 @@
 
   // --- UPDATE LOOP ---
   function update(dt) {
-    // Countdown shift timer
+    state.animTime += dt;
+
+    if (!state.activeRecipe) {
+      updateHUD();
+      return;
+    }
+
+    // Order timer counts down recommended time, then tracks overtime
     if (state.timeRemaining > 0) {
       state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+    } else {
+      state.overtimeSeconds += dt;
+    }
+
+    // Freeze chef walking while a station overlay is open
+    if (state.activeMinigame) {
+      interactPromptEl.classList.add("hidden");
+      updateHUD();
+      return;
     }
 
     let vx = 0;
     let vy = 0;
-
     if (keys.up) vy -= 1;
     if (keys.down) vy += 1;
     if (keys.left) vx -= 1;
     if (keys.right) vx += 1;
 
-    // Tap-to-walk movement if no directional keys are held
     if (vx === 0 && vy === 0 && state.targetPoint) {
       const dx = state.targetPoint.x - state.chef.x;
       const dy = state.targetPoint.y - state.chef.y;
       const dist = Math.hypot(dx, dy);
-
       if (dist > 6) {
         vx = dx / dist;
         vy = dy / dist;
@@ -261,7 +408,6 @@
         state.targetPoint = null;
       }
     } else if (vx !== 0 || vy !== 0) {
-      // Normalize diagonal keyboard movement
       const len = Math.hypot(vx, vy);
       vx /= len;
       vy /= len;
@@ -270,16 +416,10 @@
     if (vx !== 0 || vy !== 0) {
       const stepX = vx * state.chef.speed * dt;
       const stepY = vy * state.chef.speed * dt;
-
-      if (canMoveTo(state.chef.x + stepX, state.chef.y)) {
-        state.chef.x += stepX;
-      }
-      if (canMoveTo(state.chef.x, state.chef.y + stepY)) {
-        state.chef.y += stepY;
-      }
+      if (canMoveTo(state.chef.x + stepX, state.chef.y)) state.chef.x += stepX;
+      if (canMoveTo(state.chef.x, state.chef.y + stepY)) state.chef.y += stepY;
     }
 
-    // Check station proximity
     state.nearbyStation = findNearbyStation();
     if (state.nearbyStation) {
       interactPromptEl.classList.remove("hidden");
@@ -291,7 +431,7 @@
     updateHUD();
   }
 
-  // --- RENDER LOOP ---
+  // --- CUSTOM TOP-DOWN KITCHEN STATION VISUALS ---
   function drawKitchenFloor() {
     const tileSize = 40;
     for (let y = 0; y < canvas.height; y += tileSize) {
@@ -302,63 +442,300 @@
       }
     }
 
+    // Subtle kitchen prep rug / mat in center
+    ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.beginPath();
+    ctx.roundRect(140, 165, 520, 175, 18);
+    ctx.fill();
+
     // Outer kitchen wall border
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
   }
 
+  function drawStationLabelPill(st) {
+    const labelY = st.y < 250 ? st.y + st.height + 15 : st.y - 8;
+    ctx.font = "bold 11px sans-serif";
+    const textWidth = ctx.measureText(st.name).width;
+    const pillW = textWidth + 14;
+    const pillH = 18;
+    const pillX = st.x + st.width / 2 - pillW / 2;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.beginPath();
+    ctx.roundRect(pillX, labelY - 13, pillW, pillH, 9);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.fillText(st.name, st.x + st.width / 2, labelY);
+  }
+
+  function drawFridgeVisual(st) {
+    // Double-door stainless steel refrigerator + wooden pantry shelf
+    const fridgeW = st.width * 0.62;
+    const pantryW = st.width - fridgeW - 4;
+
+    // Fridge body
+    ctx.fillStyle = "#e2e8f0";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, fridgeW, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Center door seam & handles
+    const midX = st.x + fridgeW / 2;
+    ctx.beginPath();
+    ctx.moveTo(midX, st.y + 4);
+    ctx.lineTo(midX, st.y + st.height - 4);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(midX - 7, st.y + 24, 3, 28);
+    ctx.fillRect(midX + 4, st.y + 24, 3, 28);
+
+    // Pantry cabinet next to fridge
+    const px = st.x + fridgeW + 4;
+    ctx.fillStyle = "#d97706";
+    ctx.strokeStyle = "#78350f";
+    ctx.beginPath();
+    ctx.roundRect(px, st.y, pantryW, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pantry shelves & jars
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(px + 6, st.y + 18, pantryW - 12, 16);
+    ctx.fillRect(px + 6, st.y + 48, pantryW - 12, 16);
+  }
+
+  function drawSinkVisual(st) {
+    // Stainless steel counter
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Two sink basins
+    const basinW = (st.width - 24) / 2;
+    const basinH = st.height - 24;
+    [st.x + 8, st.x + 16 + basinW].forEach((bx, idx) => {
+      ctx.fillStyle = idx === 0 ? "#bae6fd" : "#93c5fd";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, st.y + 14, basinW, basinH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Drain
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(bx + basinW / 2, st.y + 14 + basinH / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Chrome faucet & soap dispenser
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(st.x + st.width / 2 - 4, st.y + 4, 8, 18);
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.arc(st.x + 22, st.y + 8, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawPrepVisual(st) {
+    // Butcher-block wood counter
+    ctx.fillStyle = "#eab308";
+    ctx.strokeStyle = "#854d0e";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // White sanitary cutting board
+    const boardX = st.x + 18;
+    const boardY = st.y + 14;
+    const boardW = st.width - 56;
+    const boardH = st.height - 28;
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boardX, boardY, boardW, boardH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chef knife resting beside board
+    const knifeX = st.x + st.width - 24;
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(knifeX - 3, st.y + 16, 6, 16);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(knifeX - 4, st.y + 32);
+    ctx.lineTo(knifeX + 4, st.y + 32);
+    ctx.lineTo(knifeX, st.y + 66);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawStoveVisual(st) {
+    // Dark commercial range top
+    ctx.fillStyle = "#334155";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4 burners
+    const cols = [st.x + 38, st.x + st.width - 38];
+    const rows = [st.y + 24, st.y + st.height - 24];
+    rows.forEach((by, rIdx) => {
+      cols.forEach((bx, cIdx) => {
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(bx, by, 13, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Skillet on front-left burner
+        if (rIdx === 1 && cIdx === 0) {
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.arc(bx, by, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(bx - 3, by + 13, 6, 14);
+        }
+      });
+    });
+
+    // Oven mitts hanging on front edge
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.roundRect(st.x + st.width - 28, st.y + st.height - 14, 14, 18, 4);
+    ctx.fill();
+
+    // Animated fire visual if stove caught fire!
+    if (state.stoveOnFire) {
+      const flicker = Math.sin(state.animTime * 16) * 4;
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(st.x + 42, st.y + 42, 24 + flicker, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(st.x + 42, st.y + 44, 14 - flicker * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawSafetyVisual(st) {
+    // High-visibility red/amber safety station
+    ctx.fillStyle = "#fee2e2";
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Diagonal hazard stripe bar at bottom
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(st.x + 6, st.y + st.height - 14, st.width - 12, 8);
+
+    // Fire extinguisher cylinder (unless currently carried by chef)
+    if (!state.hasExtinguisher) {
+      const ex = st.x + st.width / 2;
+      const ey = st.y + 38;
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.roundRect(ex - 11, ey - 14, 22, 32, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(ex - 5, ey - 20, 10, 6);
+      ctx.fillRect(ex + 5, ey - 18, 12, 4);
+    }
+  }
+
+  function drawPlatingVisual(st) {
+    // Warm pass-through service counter with heat lamp glow
+    ctx.fillStyle = "#dcfce7";
+    ctx.strokeStyle = "#15803d";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Two ceramic serving plates
+    [st.x + 50, st.x + st.width - 50].forEach((px) => {
+      const py = st.y + st.height / 2;
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }
+
   function drawStations() {
     for (const st of KITCHEN_STATIONS) {
       const isNearby = state.nearbyStation && state.nearbyStation.id === st.id;
 
-      // Highlight aura when chef is within reach
       if (isNearby) {
-        ctx.fillStyle = "rgba(37, 99, 235, 0.18)";
+        ctx.fillStyle = "rgba(37, 99, 235, 0.22)";
         ctx.beginPath();
-        ctx.roundRect(st.x - 6, st.y - 6, st.width + 12, st.height + 12, 14);
+        ctx.roundRect(st.x - 7, st.y - 7, st.width + 14, st.height + 14, 14);
         ctx.fill();
       }
 
-      // Station counter body
-      ctx.fillStyle = st.color;
-      ctx.strokeStyle = isNearby ? "#1d4ed8" : st.borderColor;
-      ctx.lineWidth = isNearby ? 4 : 2.5;
-      ctx.beginPath();
-      ctx.roundRect(st.x, st.y, st.width, st.height, 10);
-      ctx.fill();
-      ctx.stroke();
+      if (st.id === "fridge") drawFridgeVisual(st);
+      else if (st.id === "sink") drawSinkVisual(st);
+      else if (st.id === "prep") drawPrepVisual(st);
+      else if (st.id === "stove") drawStoveVisual(st);
+      else if (st.id === "safety") drawSafetyVisual(st);
+      else if (st.id === "plating") drawPlatingVisual(st);
 
-      // Station Icon + Label
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "22px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(st.icon, st.x + st.width / 2, st.y + 33);
-
-      ctx.font = "bold 12px sans-serif";
-      ctx.fillText(st.name, st.x + st.width / 2, st.y + 58);
+      drawStationLabelPill(st);
     }
   }
 
   function drawChef() {
     const { x, y, radius } = state.chef;
 
-    // Tap destination marker
     if (state.targetPoint) {
-      ctx.strokeStyle = "rgba(37, 99, 235, 0.5)";
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(state.targetPoint.x, state.targetPoint.y, 8, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Drop shadow
-    ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
+    // Shadow
+    ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
     ctx.beginPath();
     ctx.ellipse(x, y + radius - 2, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Chef body (white coat)
+    // Chef coat
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 3;
@@ -367,18 +744,18 @@
     ctx.fill();
     ctx.stroke();
 
-    // Chef hat top detail
+    // Chef hat
     ctx.fillStyle = "#f8fafc";
     ctx.beginPath();
     ctx.arc(x, y - 2, radius * 0.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Show held item floating next to chef
-    if (state.heldItem) {
+    // Show fire extinguisher if carried
+    if (state.hasExtinguisher) {
       ctx.font = "20px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(state.heldItem.icon, x + radius + 6, y - 6);
+      ctx.fillText("🧯", x + radius + 8, y - 4);
     }
   }
 
@@ -400,8 +777,8 @@
     requestAnimationFrame(gameLoop);
   }
 
-  // Start the game
+  // Initialize
+  renderRecipePicker();
   updateHUD();
-  showToast("Welcome to the kitchen! Walk to a station using WASD, Arrows, or Tap.");
   requestAnimationFrame(gameLoop);
 })();

@@ -8,24 +8,23 @@
 </head>
 <body>
   <div id="game-shell">
-    <!-- TOP HUD: Recipe Card (Left) + Shift Timer & Safety Rating (Right) -->
+    <!-- TOP HUD: Recipe Card (Left) + Order Timer & Safety Rating (Right) -->
     <header id="top-hud">
       <section class="hud-card recipe-card" aria-label="Active Recipe">
         <div class="card-header">
-          <span class="badge">ORDER #1</span>
-          <h1 id="recipe-title">Grilled Chicken Sandwich</h1>
+          <span class="badge" id="order-badge">SELECT ORDER</span>
+          <h1 id="recipe-title">Choose a Recipe to Start</h1>
+          <button type="button" id="btn-change-recipe" class="mini-btn hidden">Tickets</button>
         </div>
         <ul id="recipe-steps" class="step-list">
-          <li class="step-item active">1. Walk to a station to inspect it</li>
-          <li class="step-item">2. Keep hands &amp; surfaces clean</li>
-          <li class="step-item">3. Cook safely &amp; serve!</li>
+          <li class="step-item active">Pick an order ticket from the menu board to begin your shift!</li>
         </ul>
       </section>
 
       <section class="hud-card status-cluster" aria-label="Shift Status">
         <div class="metric-box">
-          <span class="metric-label">SHIFT TIMER</span>
-          <span id="shift-timer" class="metric-value">03:00</span>
+          <span class="metric-label">TARGET TIME</span>
+          <span id="shift-timer" class="metric-value">--:--</span>
         </div>
         <div class="metric-box safety-box">
           <div class="safety-header">
@@ -39,16 +38,39 @@
       </section>
     </header>
 
-    <!-- MAIN VIEWPORT: Top-Down 2D Kitchen Canvas -->
+    <!-- MAIN VIEWPORT: Top-Down 2D Kitchen Canvas + Overlays -->
     <main id="viewport-container">
       <canvas id="kitchen-canvas" width="800" height="500"></canvas>
+
+      <!-- PAPA'S-STYLE ORDER TICKET PICKER OVERLAY -->
+      <div id="recipe-picker-overlay" class="overlay-screen">
+        <div class="picker-panel">
+          <div class="picker-header">
+            <span class="picker-kicker">PAPA'S SAFETY KITCHEN</span>
+            <h2>Pick Your Order Ticket</h2>
+            <p>Beat the recommended time and keep a 100% Safety Rating!</p>
+          </div>
+          <div id="recipe-cards-grid" class="recipe-grid"></div>
+        </div>
+      </div>
+
+      <!-- STATION MINIGAME OVERLAY SHELL (Populated on station interaction) -->
+      <div id="station-overlay" class="overlay-screen hidden">
+        <div class="station-modal">
+          <div class="station-modal-header">
+            <h2 id="station-modal-title">Station</h2>
+            <button type="button" id="btn-close-station" class="close-modal-btn">Back to Kitchen (Esc)</button>
+          </div>
+          <div id="station-modal-body" class="station-modal-body"></div>
+        </div>
+      </div>
 
       <!-- Floating Toast for Safety Alerts & Station Feedback -->
       <div id="feedback-toast" class="toast hidden" role="status" aria-live="polite"></div>
 
       <!-- Contextual Interaction Prompt -->
       <div id="interact-prompt" class="interact-banner hidden">
-        <span id="interact-text">Press <strong>E</strong> or <strong>Tap</strong> to use Station</span>
+        <span id="interact-text">Press <strong>E</strong> or tap <strong>USE</strong> to open Station</span>
       </div>
     </main>
 
@@ -60,14 +82,14 @@
       </div>
 
       <div class="hotbar" aria-label="Chef Inventory">
-        <div class="slot active" id="slot-held" title="Held Item">
-          <span class="slot-label">HANDS</span>
-          <span class="slot-icon" id="held-icon">👐</span>
+        <div class="slot active" id="slot-held" title="Basket / Held Items">
+          <span class="slot-label">BASKET</span>
+          <span class="slot-icon" id="held-icon">🧺</span>
           <span class="slot-name" id="held-name">Empty</span>
         </div>
-        <div class="slot" id="slot-ppe" title="Protective Gear">
-          <span class="slot-label">GEAR</span>
-          <span class="slot-icon" id="ppe-icon">🧤</span>
+        <div class="slot" id="slot-ppe" title="Emergency Gear">
+          <span class="slot-label">EMERGENCY</span>
+          <span class="slot-icon" id="ppe-icon">🧯</span>
           <span class="slot-name" id="ppe-name">None</span>
         </div>
       </div>
