@@ -273,18 +273,25 @@
     const pantryStock = allCatalogItems.filter((i) => i.category === "pantry");
     const fridgeStock = allCatalogItems.filter((i) => i.category === "fridge");
 
-    const buildShelfCell = (item) => {
+    // Split fridge items between main shelves (first 5) and fridge door shelves (last 3)
+    const fridgeMainItems = fridgeStock.slice(0, 5);
+    const fridgeDoorItems = fridgeStock.slice(5);
+
+    const buildShelfCell = (item, containerType) => {
       const inBasket = state.basket.some((b) => b.id === item.id);
+      const artSVG = INGREDIENT_ART[item.id] || `<span class="stock-emoji">${item.icon}</span>`;
+      const vesselClass = containerType === "pantry" ? "wooden-crate" : "fridge-tray";
+
       return `
         <button
           type="button"
-          class="stock-cell ${inBasket ? "in-basket" : ""} ${item.isRawProtein ? "raw-cell" : ""}"
+          class="illustrated-slot ${vesselClass} ${inBasket ? "in-basket" : ""}"
           data-catalog-id="${item.id}"
           ${inBasket ? "disabled" : ""}
           title="${item.name}${item.isRawProtein ? " (Raw Protein — Wash Hands After!)" : ""}"
         >
-          <span class="stock-emoji">${item.icon}</span>
-          <span class="stock-label">${item.name}</span>
+          <div class="art-wrap">${artSVG}</div>
+          <span class="slot-caption">${item.name}</span>
           ${inBasket ? `<span class="stock-check">✓</span>` : ""}
         </button>
       `;
@@ -294,11 +301,12 @@
       .map((slotIdx) => {
         const picked = state.basket[slotIdx];
         if (!picked) {
-          return `<div class="basket-slot empty"><span>Empty Slot</span></div>`;
+          return `<div class="woven-slot empty"><span>Empty</span></div>`;
         }
+        const artSVG = INGREDIENT_ART[picked.id] || `<span>${picked.icon}</span>`;
         return `
-          <div class="basket-slot filled">
-            <span class="basket-slot-icon">${picked.icon}</span>
+          <div class="woven-slot filled">
+            <div class="basket-art-wrap">${artSVG}</div>
             <span class="basket-slot-name">${picked.name}</span>
           </div>
         `;
@@ -307,49 +315,63 @@
 
     stationModalBody.innerHTML = `
       <div class="ticket-reminder-bar">
-        <div class="reminder-title">📋 Active Ticket: <strong>${recipe.name}</strong></div>
+        <div class="reminder-title">ORDER TICKET: <strong>${recipe.name}</strong></div>
         ${
           recipe.customerNote
-            ? `<div class="reminder-swap">⚠️ ${recipe.customerNote}</div>`
-            : `<div class="reminder-hint">Pick the <strong>3 exact ingredients</strong> needed for this dish and place them in your basket!</div>`
+            ? `<div class="reminder-swap">${recipe.customerNote}</div>`
+            : `<div class="reminder-hint">Click the <strong>3 required ingredients</strong> in the Pantry &amp; Fridge to place them in your basket.</div>`
         }
       </div>
 
-      <div class="visual-kitchen-storage">
-        <!-- WOODEN PANTRY CABINET -->
-        <div class="pantry-cabinet">
-          <div class="cabinet-header">🪵 DRY PANTRY &amp; PRODUCE CRATES</div>
-          <div class="cabinet-grid">
-            ${pantryStock.map(buildShelfCell).join("")}
+      <div class="illustrated-kitchen-scene">
+        <!-- LEFT: OPEN WOODEN PANTRY CABINET -->
+        <div class="wood-pantry-unit">
+          <div class="pantry-door-left"></div>
+          <div class="pantry-interior">
+            <div class="unit-banner wood-banner">PANTRY &amp; PRODUCE</div>
+            <div class="pantry-crates-grid">
+              ${pantryStock.map((item) => buildShelfCell(item, "pantry")).join("")}
+            </div>
           </div>
+          <div class="pantry-door-right"></div>
         </div>
 
-        <!-- STAINLESS REFRIGERATOR -->
-        <div class="fridge-cabinet">
-          <div class="cabinet-header">❄️ REFRIGERATOR (38°F)</div>
-          <div class="cabinet-grid">
-            ${fridgeStock.map(buildShelfCell).join("")}
+        <!-- RIGHT: OPEN STAINLESS REFRIGERATOR + DOOR -->
+        <div class="steel-fridge-unit">
+          <div class="fridge-interior">
+            <div class="unit-banner steel-banner">REFRIGERATOR (38°F)</div>
+            <div class="fridge-shelves-grid">
+              ${fridgeMainItems.map((item) => buildShelfCell(item, "fridge")).join("")}
+            </div>
+          </div>
+          <div class="fridge-open-door">
+            <div class="door-label">DOOR</div>
+            <div class="fridge-door-shelves">
+              ${fridgeDoorItems.map((item) => buildShelfCell(item, "fridge")).join("")}
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- WOODEN COUNTER & CHEF'S BASKET -->
-      <div class="counter-basket-tray">
-        <div class="basket-header">
-          <span>🧺 <strong>Chef's Basket</strong> (${state.basket.length} / ${recipe.ingredients.length} Selected)</span>
-          <span class="basket-tip">${
-            state.basket.length === recipe.ingredients.length
-              ? "✅ Basket full! Head to the Sink next."
-              : "Tap an item on the shelves to add it to your basket"
-          }</span>
-        </div>
-        <div class="basket-slots-row">
-          ${basketSlotsHTML}
+      <!-- BOTTOM: WOODEN COUNTERTOP & WOVEN CHEF'S BASKET -->
+      <div class="wood-countertop">
+        <div class="woven-basket-frame">
+          <div class="basket-header">
+            <span><strong>CHEF'S BASKET</strong> (${state.basket.length} / ${recipe.ingredients.length})</span>
+            <span class="basket-tip">${
+              state.basket.length === recipe.ingredients.length
+                ? "Basket Ready — Head to the Sink!"
+                : "Click required ingredients from shelves"
+            }</span>
+          </div>
+          <div class="basket-slots-row">
+            ${basketSlotsHTML}
+          </div>
         </div>
       </div>
     `;
 
-    stationModalBody.querySelectorAll(".stock-cell").forEach((btn) => {
+    stationModalBody.querySelectorAll(".illustrated-slot").forEach((btn) => {
       btn.addEventListener("click", () => {
         const catalogId = btn.dataset.catalogId;
         const chosenItem = INGREDIENT_CATALOG[catalogId];
