@@ -16,8 +16,12 @@
   const recipeTitleEl = document.getElementById("recipe-title");
   const recipeStepsEl = document.getElementById("recipe-steps");
   const changeRecipeBtn = document.getElementById("btn-change-recipe");
+  const activeTicketPill = document.getElementById("active-ticket-pill");
+  const ticketCapColorEl = document.getElementById("ticket-cap-color");
+  const ticketDishIconsEl = document.getElementById("ticket-dish-icons");
 
   const timerEl = document.getElementById("shift-timer");
+  const timerFillEl = document.getElementById("timer-meter-fill");
   const safetyTextEl = document.getElementById("safety-score-text");
   const safetyFillEl = document.getElementById("safety-meter-fill");
   const toastEl = document.getElementById("feedback-toast");
@@ -64,14 +68,14 @@
         right: { x: 50, y: 75 }
       }
     },
-    {
-      name: "Crescent Trio",
-      zones: {
-        top: { x: 30, y: 31 },
-        left: { x: 67, y: 45 },
-        right: { x: 42, y: 72 }
-      }
-    }
+  // --- SCALED 960x540 KITCHEN STATION LAYOUT (Matches Illustrated Kitchen) ---
+  const KITCHEN_STATIONS = [
+    { id: "fridge", name: "Fridge & Pantry", icon: "🧊", x: 38, y: 120, width: 175, height: 112 },
+    { id: "sink", name: "Hand & Dish Sink", icon: "🚰", x: 265, y: 120, width: 185, height: 96 },
+    { id: "prep", name: "Prep Counter", icon: "🔪", x: 505, y: 125, width: 185, height: 94 },
+    { id: "stove", name: "Stove & Oven", icon: "🔥", x: 745, y: 120, width: 178, height: 116 },
+    { id: "safety", name: "Safety Station", icon: "🧯", x: 24, y: 392, width: 195, height: 132 },
+    { id: "plating", name: "Plating Window", icon: "🍽️", x: 730, y: 408, width: 205, height: 118 }
   ];
 
   // --- GAME STATE ---
@@ -113,10 +117,11 @@
     targetPoint: null,
     animTime: 0,
     chef: {
-      x: 400,
-      y: 260,
-      radius: 20,
-      speed: 225
+      x: 480,
+      y: 315,
+      radius: 22,
+      speed: 245,
+      facing: 1
     }
   };
 
@@ -276,12 +281,17 @@
     state.activeUtensil = "none";
     state.selectedStoveItemId = null;
     state.targetPoint = null;
-    state.chef.x = 400;
-    state.chef.y = 260;
+    state.chef.x = 480;
+    state.chef.y = 315;
 
     orderBadgeEl.textContent = ticket.customerNote ? `SWAP #${state.orderCount}` : `ORDER #${state.orderCount}`;
     recipeTitleEl.textContent = ticket.name;
-    changeRecipeBtn.classList.remove("hidden");
+    if (ticketDishIconsEl) {
+      ticketDishIconsEl.textContent = ticket.ingredients.map((i) => i.icon).join(" ");
+    }
+    if (ticketCapColorEl) {
+      ticketCapColorEl.style.backgroundColor = ticket.customerNote ? "#d97706" : "#dc2626";
+    }
 
     const listHTML = [];
     if (ticket.customerNote) {
@@ -302,18 +312,28 @@
     if (!state.activeRecipe) {
       timerEl.textContent = "--:--";
       timerEl.classList.remove("overtime");
+      if (timerFillEl) timerFillEl.style.width = "100%";
     } else if (state.timeRemaining > 0) {
       timerEl.textContent = formatSeconds(state.timeRemaining);
       timerEl.classList.remove("overtime");
+      if (timerFillEl) {
+        const pct = Math.max(0, Math.min(100, (state.timeRemaining / state.activeRecipe.recommendedTime) * 100));
+        timerFillEl.style.width = `${pct}%`;
+        timerFillEl.style.backgroundColor = pct > 30 ? "#65a30d" : "#d97706";
+      }
     } else {
       timerEl.textContent = `+${formatSeconds(state.overtimeSeconds)}`;
       timerEl.classList.add("overtime");
+      if (timerFillEl) {
+        timerFillEl.style.width = "100%";
+        timerFillEl.style.backgroundColor = "#dc2626";
+      }
     }
 
     safetyTextEl.textContent = `${state.safetyScore}%`;
     safetyFillEl.style.width = `${state.safetyScore}%`;
     if (state.safetyScore > 70) {
-      safetyFillEl.style.backgroundColor = "#16a34a";
+      safetyFillEl.style.backgroundColor = "#2563eb";
     } else if (state.safetyScore > 40) {
       safetyFillEl.style.backgroundColor = "#d97706";
     } else {
@@ -1978,12 +1998,17 @@
   }
 
   // --- INPUT LISTENERS ---
-  changeRecipeBtn.addEventListener("click", () => {
+  const openOrderBoard = () => {
     closeStationModal();
     generateTicketBoard();
     renderRecipePicker();
     recipePickerOverlay.classList.remove("hidden");
-  });
+  };
+
+  changeRecipeBtn.addEventListener("click", openOrderBoard);
+  if (activeTicketPill) {
+    activeTicketPill.addEventListener("click", openOrderBoard);
+  }
 
   closeStationBtn.addEventListener("click", closeStationModal);
 
@@ -2222,6 +2247,9 @@
     }
 
     if (vx !== 0 || vy !== 0) {
+      if (vx > 0.1) state.chef.facing = 1;
+      else if (vx < -0.1) state.chef.facing = -1;
+
       const stepX = vx * state.chef.speed * dt;
       const stepY = vy * state.chef.speed * dt;
       if (canMoveTo(state.chef.x + stepX, state.chef.y)) state.chef.x += stepX;
@@ -2229,134 +2257,594 @@
     }
 
     state.nearbyStation = findNearbyStation();
-    if (state.nearbyStation) {
-      interactPromptEl.classList.remove("hidden");
-      interactTextEl.innerHTML = `Press <strong>E</strong> or tap <strong>USE</strong> for <strong>${state.nearbyStation.name}</strong>`;
-    } else {
-      interactPromptEl.classList.add("hidden");
-    }
+  // --- COZY ILLUSTRATED KITCHEN ROOM & STATIONS (Matches Reference Image) ---
+  function drawHangingUtensilRack(x, y, items) {
+    ctx.strokeStyle = "#4b3621";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 76, y);
+    ctx.stroke();
 
-    updateHUD();
+    ctx.fillStyle = "#4b3621";
+    ctx.fillRect(x - 2, y - 4, 5, 8);
+    ctx.fillRect(x + 73, y - 4, 5, 8);
+
+    items.forEach((type, idx) => {
+      const ix = x + 14 + idx * 24;
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ix, y);
+      ctx.lineTo(ix, y + 18);
+      ctx.stroke();
+
+      if (type === "pan") {
+        ctx.fillStyle = "#475569";
+        ctx.strokeStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(ix, y + 28, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (type === "copper") {
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+        ctx.beginPath();
+        ctx.arc(ix, y + 28, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.ellipse(ix, y + 24, 4, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
   }
 
-  // --- CUSTOM TOP-DOWN KITCHEN STATION VISUALS ---
   function drawKitchenFloor() {
-    const tileSize = 40;
-    for (let y = 0; y < canvas.height; y += tileSize) {
+    const wallH = 148;
+
+    // Warm cream back wall
+    ctx.fillStyle = "#ecd7b8";
+    ctx.fillRect(0, 0, canvas.width, wallH);
+
+    // Subtle tile backsplash strip along lower wall
+    ctx.fillStyle = "#f5e6cf";
+    ctx.fillRect(0, 88, canvas.width, wallH - 88);
+    ctx.strokeStyle = "#d6be9c";
+    ctx.lineWidth = 1;
+    for (let tx = 0; tx < canvas.width; tx += 30) {
+      ctx.beginPath();
+      ctx.moveTo(tx, 88);
+      ctx.lineTo(tx, wallH);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, 118);
+    ctx.lineTo(canvas.width, 118);
+    ctx.stroke();
+
+    // Baseboard trim between wall and floor
+    ctx.fillStyle = "#8c6239";
+    ctx.fillRect(0, wallH - 6, canvas.width, 6);
+
+    // Hanging utensil racks matching reference wall
+    drawHangingUtensilRack(212, 46, ["pan", "ladle", "spatula"]);
+    drawHangingUtensilRack(452, 46, ["ladle", "spoon", "spatula"]);
+    drawHangingUtensilRack(672, 46, ["ladle", "copper", "pan"]);
+
+    // Range hood above Stove & Oven (top right)
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(805, 0, 62, 44);
+    ctx.strokeRect(805, 0, 62, 44);
+    ctx.beginPath();
+    ctx.moveTo(805, 44);
+    ctx.lineTo(867, 44);
+    ctx.lineTo(902, 86);
+    ctx.lineTo(770, 86);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Warm cream & tan checkerboard floor
+    const tileSize = 48;
+    for (let y = wallH; y < canvas.height; y += tileSize) {
       for (let x = 0; x < canvas.width; x += tileSize) {
-        const isEven = ((x / tileSize) + (y / tileSize)) % 2 === 0;
-        ctx.fillStyle = isEven ? "#f4f1ea" : "#eae5da";
+        const isEven = (Math.floor(x / tileSize) + Math.floor((y - wallH) / tileSize)) % 2 === 0;
+        ctx.fillStyle = isEven ? "#f7eedc" : "#e3cfa9";
         ctx.fillRect(x, y, tileSize, tileSize);
       }
     }
 
-    ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
-    ctx.beginPath();
-    ctx.roundRect(140, 165, 520, 175, 18);
-    ctx.fill();
-
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 10;
-    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+    // Outer room border
+    ctx.strokeStyle = "#5c4023";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
   }
 
   function drawStationLabelPill(st) {
-    const labelY = st.y < 250 ? st.y + st.height + 15 : st.y - 8;
-    ctx.font = "bold 11px sans-serif";
+    // Place dark charcoal pill badges neatly above each station (matching reference)
+    const labelY = st.y - 10;
+    ctx.font = "bold 12px sans-serif";
     const textWidth = ctx.measureText(st.name).width;
-    const pillW = textWidth + 14;
-    const pillH = 18;
+    const pillW = textWidth + 18;
+    const pillH = 22;
     const pillX = st.x + st.width / 2 - pillW / 2;
 
-    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.fillStyle = "#2d3238";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(pillX, labelY - 13, pillW, pillH, 9);
+    ctx.roundRect(pillX, labelY - 16, pillW, pillH, 11);
     ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
-    ctx.fillText(st.name, st.x + st.width / 2, labelY);
+    ctx.fillText(st.name, st.x + st.width / 2, labelY - 1);
   }
 
   function drawFridgeVisual(st) {
-    const fridgeW = st.width * 0.62;
-    const pantryW = st.width - fridgeW - 4;
+    const fridgeW = st.width * 0.54;
+    const pantryW = st.width - fridgeW - 6;
 
-    ctx.fillStyle = "#e2e8f0";
-    ctx.strokeStyle = "#475569";
+    // Stainless Double-Door Refrigerator
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#334155";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.roundRect(st.x, st.y, fridgeW, st.height, 8);
     ctx.fill();
     ctx.stroke();
 
-    const midX = st.x + fridgeW / 2;
+    // Freezer drawer at bottom
     ctx.beginPath();
-    ctx.moveTo(midX, st.y + 4);
-    ctx.lineTo(midX, st.y + st.height - 4);
+    ctx.moveTo(st.x, st.y + st.height - 28);
+    ctx.lineTo(st.x + fridgeW, st.y + st.height - 28);
     ctx.stroke();
 
-    ctx.fillStyle = "#64748b";
-    ctx.fillRect(midX - 7, st.y + 24, 3, 28);
-    ctx.fillRect(midX + 4, st.y + 24, 3, 28);
-
-    const px = st.x + fridgeW + 4;
-    ctx.fillStyle = "#d97706";
-    ctx.strokeStyle = "#78350f";
+    // French doors split
+    const midX = st.x + fridgeW / 2;
     ctx.beginPath();
-    ctx.roundRect(px, st.y, pantryW, st.height, 8);
+    ctx.moveTo(midX, st.y);
+    ctx.lineTo(midX, st.y + st.height - 28);
+    ctx.stroke();
+
+    // Handles & sticky note
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(midX - 7, st.y + 24, 3, 30);
+    ctx.fillRect(midX + 4, st.y + 24, 3, 30);
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(st.x + 12, st.y + 20, 12, 14);
+
+    // Wooden Pantry Shelving Unit beside Fridge
+    const px = st.x + fridgeW + 6;
+    ctx.fillStyle = "#9a5b25";
+    ctx.strokeStyle = "#4a2508";
+    ctx.beginPath();
+    ctx.roundRect(px, st.y + 4, pantryW, st.height - 4, 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#fef3c7";
-    ctx.fillRect(px + 6, st.y + 18, pantryW - 12, 16);
-    ctx.fillRect(px + 6, st.y + 48, pantryW - 12, 16);
+    // 3 Stocked Shelves (Fruits/Veggies, Bread, Jars)
+    const shelfColors = ["#ef4444", "#22c55e", "#f59e0b"];
+    for (let row = 0; row < 3; row++) {
+      const sy = st.y + 12 + row * 31;
+      ctx.fillStyle = "#5c320e";
+      ctx.fillRect(px + 5, sy, pantryW - 10, 24);
+      ctx.fillStyle = shelfColors[row];
+      ctx.beginPath();
+      ctx.arc(px + 18, sy + 14, 6, 0, Math.PI * 2);
+      ctx.arc(px + 34, sy + 14, 6, 0, Math.PI * 2);
+      ctx.arc(px + 50, sy + 14, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawSinkVisual(st) {
+    // Stainless Counter & Cabinet Base
+    ctx.fillStyle = "#94a3b8";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y + 14, st.width, st.height - 14, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Basin top deck
     ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.roundRect(st.x - 3, st.y + 10, st.width + 6, 36, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Left & Right Sink Basins
+    const basinW = (st.width - 54) / 2;
+    [st.x + 8, st.x + 14 + basinW].forEach((bx, idx) => {
+      ctx.fillStyle = idx === 0 ? "#bae6fd" : "#93c5fd";
+      ctx.beginPath();
+      ctx.roundRect(bx, st.y + 15, basinW, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Stack of clean white plates on right drainboard
+    for (let p = 0; p < 3; p++) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(st.x + st.width - 20, st.y + 28 - p * 4, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Soap bottle + sponge + arched faucet
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(st.x + 14, st.y + 2, 10, 12);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(st.x + 28, st.y + 8, 10, 5);
+
     ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(st.x + 72, st.y + 12, 12, Math.PI, 0);
+    ctx.stroke();
+
+    if (state.tapOn) {
+      const pulse = Math.sin(state.animTime * 14) * 2;
+      ctx.fillStyle = "rgba(14, 165, 233, 0.85)";
+      ctx.fillRect(st.x + 69 - pulse * 0.5, st.y + 12, 6 + pulse, 22);
+    }
+  }
+
+  function drawPrepVisual(st) {
+    // Warm Wooden Prep Island
+    ctx.fillStyle = "#d99b52";
+    ctx.strokeStyle = "#5c3409";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y + 12, st.width, st.height - 12, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Butcher-block countertop
+    ctx.fillStyle = "#f3c683";
+    ctx.beginPath();
+    ctx.roundRect(st.x - 4, st.y + 8, st.width + 8, 30, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Utensil crock on left
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(st.x + 12, st.y, 14, 14);
+    ctx.strokeRect(st.x + 12, st.y, 14, 14);
+
+    // White Cutting Board + Veggies + Chef Knife
+    const bx = st.x + 48;
+    const by = st.y + 13;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(bx, by, 76, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cucumber & carrot slices
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.ellipse(bx + 22, by + 10, 9, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.arc(bx + 36, by + 10, 4, 0, Math.PI * 2);
+    ctx.arc(bx + 45, by + 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Knife blade
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(bx + 54, by + 6);
+    ctx.lineTo(bx + 70, by + 14);
+    ctx.lineTo(bx + 54, by + 15);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mixing bowl on right
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.arc(st.x + st.width - 28, st.y + 20, 12, 0, Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawStoveVisual(st) {
+    // Commercial Stainless Steel Range & Oven
+    ctx.fillStyle = "#475569";
+    ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.roundRect(st.x, st.y, st.width, st.height, 8);
     ctx.fill();
     ctx.stroke();
 
-    const basinW = (st.width - 24) / 2;
-    const basinH = st.height - 24;
-    [st.x + 8, st.x + 16 + basinW].forEach((bx, idx) => {
-      ctx.fillStyle = idx === 0 ? "#bae6fd" : "#93c5fd";
-      ctx.strokeStyle = "#334155";
+    // Stovetop deck
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.roundRect(st.x + 4, st.y + 4, st.width - 8, 54, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Double Oven Doors on Front
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(st.x + 12, st.y + 68, 72, 38);
+    ctx.strokeRect(st.x + 12, st.y + 68, 72, 38);
+    ctx.fillRect(st.x + 92, st.y + 68, 72, 38);
+    ctx.strokeRect(st.x + 92, st.y + 68, 72, 38);
+
+    // 4 Burners
+    const cols = [st.x + 46, st.x + st.width - 46];
+    const rows = [st.y + 20, st.y + 42];
+    const burnerOrder = [2, 3, 0, 1];
+    let slotCounter = 0;
+
+    rows.forEach((by) => {
+      cols.forEach((bx) => {
+        const bState = state.burners[burnerOrder[slotCounter++]];
+        ctx.strokeStyle = bState && bState.on ? "#f97316" : "#94a3b8";
+        ctx.lineWidth = bState && bState.on ? 3 : 2;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 16, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (bState && bState.itemId) {
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.ellipse(bx, by - 2, 16, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    });
+
+    if (state.stoveOnFire) {
+      const flicker = Math.sin(state.animTime * 16) * 4;
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(st.x + 56, st.y + 28, 24 + flicker, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(st.x + 56, st.y + 30, 14 - flicker * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawSafetyVisual(st) {
+    // Terracotta-walled Safety Alcove (Bottom-Left, matching reference)
+    ctx.fillStyle = "#e8a598";
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y, st.width, st.height, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner beige alcove floor + safety floor mat
+    ctx.fillStyle = "#f5e6cf";
+    ctx.fillRect(st.x + 14, st.y + 46, st.width - 28, st.height - 54);
+    ctx.strokeRect(st.x + 14, st.y + 46, st.width - 28, st.height - 54);
+
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(st.x + 36, st.y + 72, 74, 38, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Wall-mounted First-Aid Kit
+    const faX = st.x + st.width - 54;
+    const faY = st.y + 26;
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#7f1d1d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(faX - 18, faY - 14, 36, 28, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(faX, faY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#16a34a";
+    ctx.fillRect(faX - 2, faY - 6, 4, 12);
+    ctx.fillRect(faX - 6, faY - 2, 12, 4);
+
+    // Wall-mounted Fire Extinguisher
+    if (!state.hasExtinguisher) {
+      const ex = st.x + 48;
+      const ey = st.y + 34;
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(bx, st.y + 14, basinW, basinH, 6);
+      ctx.roundRect(ex - 11, ey - 14, 22, 34, 7);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#1e293b";
+      ctx.fillRect(ex - 5, ey - 20, 10, 6);
+      ctx.fillRect(ex + 5, ey - 18, 12, 4);
+    }
+  }
+
+  function drawPlatingVisual(st) {
+    // Sage-Green Pass-Through Plating Window with Heat Lamps & Hanging Tickets
+    ctx.fillStyle = "#84a98c";
+    ctx.strokeStyle = "#2f4836";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(st.x, st.y + 36, st.width, st.height - 36, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Stainless Pass-Through Countertop
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.roundRect(st.x - 4, st.y + 34, st.width + 8, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Overhead Pass-Through Frame & Heat Lamps
+    ctx.strokeStyle = "#52796f";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(st.x + 12, st.y + 4, st.width - 24, 32);
+
+    // Hanging order slips on left
+    for (let t = 0; t < 3; t++) {
+      ctx.fillStyle = "#fffbeb";
+      ctx.fillRect(st.x + 22 + t * 20, st.y + 10, 14, 18);
+    }
+
+    // Two silver heat lamps on right
+    [st.x + st.width - 66, st.x + st.width - 36].forEach((lx) => {
+      ctx.fillStyle = "#94a3b8";
       ctx.beginPath();
-      ctx.arc(bx + basinW / 2, st.y + 14 + basinH / 2, 4, 0, Math.PI * 2);
+      ctx.arc(lx, st.y + 22, 10, Math.PI, 0);
       ctx.fill();
     });
 
-    ctx.fillStyle = "#475569";
-    ctx.fillRect(st.x + st.width / 2 - 4, st.y + 4, 8, 18);
-    ctx.fillStyle = "#22c55e";
+    // Two Ceramic Plates + Service Bell
+    [st.x + 54, st.x + 122].forEach((px) => {
+      const py = st.y + 51;
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, 24, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Gold Service Bell
+    ctx.fillStyle = "#facc15";
     ctx.beginPath();
-    ctx.arc(st.x + 22, st.y + 8, 5, 0, Math.PI * 2);
+    ctx.arc(st.x + st.width - 22, st.y + 50, 7, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawStations() {
+    for (const st of KITCHEN_STATIONS) {
+      const isNearby = state.nearbyStation && state.nearbyStation.id === st.id;
+
+      if (isNearby) {
+        ctx.fillStyle = "rgba(37, 99, 235, 0.2)";
+        ctx.beginPath();
+        ctx.roundRect(st.x - 8, st.y - 8, st.width + 16, st.height + 16, 16);
+        ctx.fill();
+      }
+
+      if (st.id === "fridge") drawFridgeVisual(st);
+      else if (st.id === "sink") drawSinkVisual(st);
+      else if (st.id === "prep") drawPrepVisual(st);
+      else if (st.id === "stove") drawStoveVisual(st);
+      else if (st.id === "safety") drawSafetyVisual(st);
+      else if (st.id === "plating") drawPlatingVisual(st);
+
+      drawStationLabelPill(st);
+    }
+  }
+
+  function drawChef() {
+    const { x, y, radius } = state.chef;
+    const bob = Math.sin(state.animTime * 8) * 1.5;
+
+    if (state.targetPoint) {
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.65)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(state.targetPoint.x, state.targetPoint.y, 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(45, 36, 28, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + radius + 4, 18, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (state.tapOn) {
-      const pulse = Math.sin(state.animTime * 14) * 3;
-      ctx.fillStyle = "rgba(14, 165, 233, 0.75)";
-      ctx.beginPath();
-      ctx.arc(st.x + st.width / 2, st.y + 34, 10 + pulse, 0, Math.PI * 2);
-      ctx.fill();
+    // Shoes & Pants
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(x - 10, y + 8, 8, 12);
+    ctx.fillRect(x + 2, y + 8, 8, 12);
 
-      ctx.fillStyle = "#0284c7";
-      ctx.font = "bold 10px sans-serif";
+    // White Chef Coat & Apron
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#2d241c";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(x - 14, y - 10 + bob, 28, 22, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red Neckerchief
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 10 + bob);
+    ctx.lineTo(x + 8, y - 10 + bob);
+    ctx.lineTo(x, y - 2 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wooden Spoon held in hand
+    const spoonX = x + (state.chef.facing >= 0 ? 18 : -18);
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(spoonX, y + 2 + bob);
+    ctx.lineTo(spoonX + (state.chef.facing >= 0 ? 4 : -4), y - 16 + bob);
+    ctx.stroke();
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath();
+    ctx.ellipse(spoonX + (state.chef.facing >= 0 ? 4 : -4), y - 19 + bob, 4, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#fbd3b4";
+    ctx.beginPath();
+    ctx.arc(x, y - 22 + bob, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Eyes & Smile
+    ctx.fillStyle = "#2d241c";
+    ctx.beginPath();
+    ctx.arc(x - 5, y - 22 + bob, 2, 0, Math.PI * 2);
+    ctx.arc(x + 5, y - 22 + bob, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y - 18 + bob, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+
+    // Puffy White Chef Toque Hat
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(x - 12, y - 40 + bob, 24, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - 8, y - 44 + bob, 8, 0, Math.PI * 2);
+    ctx.arc(x + 8, y - 44 + bob, 8, 0, Math.PI * 2);
+    ctx.arc(x, y - 47 + bob, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (state.hasExtinguisher) {
+      ctx.font = "20px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("TAP ON!", st.x + st.width / 2, st.y + st.height - 8);
+      ctx.fillText("🧯", x - 24, y - 6 + bob);
     }
   }
 

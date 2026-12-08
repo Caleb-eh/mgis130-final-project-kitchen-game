@@ -2,100 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kitchen Safety &amp; Culinary Simulator</title>
   <link rel="stylesheet" href="3_style/style.css" />
 </head>
 <body>
   <div id="game-shell">
-    <!-- TOP HUD: Recipe Card (Left) + Order Timer & Safety Rating (Right) -->
+    <!-- SLEEK GAME-STYLE TOP BAR (TICKETS + RECIPE BOOK + GAUGES) -->
     <header id="top-hud">
-      <section class="hud-card recipe-card" aria-label="Active Recipe">
-        <div class="card-header">
-          <span class="badge" id="order-badge">SELECT ORDER</span>
-          <h1 id="recipe-title">Choose a Recipe to Start</h1>
-          <button type="button" id="btn-change-recipe" class="mini-btn hidden">Tickets</button>
+      <!-- Active Order Ticket Strip (Replaces bulky text cards) -->
+      <div id="ticket-strip" class="ticket-strip">
+        <div id="active-ticket-pill" class="active-ticket-card" title="Click to switch order ticket">
+          <div class="ticket-color-cap" id="ticket-cap-color"></div>
+          <div class="ticket-card-body">
+            <span class="ticket-mini-badge" id="order-badge">NO ORDER</span>
+            <div class="ticket-dish-visual" id="ticket-dish-icons">🍽️</div>
+            <strong id="recipe-title">Pick an Order</strong>
+          </div>
+          <div class="ticket-page-curl"></div>
         </div>
-        <ul id="recipe-steps" class="step-list">
-          <li class="step-item active">Pick an order ticket from the menu board to begin your shift!</li>
-        </ul>
-      </section>
 
-      <section class="hud-card status-cluster" aria-label="Shift Status">
-        <div class="metric-box">
-          <span class="metric-label">TARGET TIME</span>
-          <span id="shift-timer" class="metric-value">--:--</span>
+        <!-- Compact Step Checklist Pill -->
+        <div class="compact-checklist" id="compact-checklist">
+          <ul id="recipe-steps" class="step-list">
+            <li class="step-item active">Select a ticket to begin cooking!</li>
+          </ul>
         </div>
-        <div class="metric-box safety-box">
-          <div class="safety-header">
-            <span class="metric-label">SAFETY RATING</span>
-            <span id="safety-score-text" class="metric-value">100%</span>
-          </div>
-          <div class="meter-track">
-            <div id="safety-meter-fill" class="meter-fill" style="width: 100%;"></div>
+
+        <!-- Recipe Book / Switch Order Icon Button -->
+        <button type="button" id="btn-change-recipe" class="recipe-book-btn" title="Open Order Tickets &amp; Recipe Guide">
+          <span class="book-rings"><span></span><span></span><span></span><span></span></span>
+          <span class="book-emoji">📖</span>
+        </button>
+      </div>
+
+      <!-- Visual Timer & Safety Star Gauges -->
+      <div class="hud-gauges">
+        <div class="gauge-pill" title="Shift Order Timer">
+          <div class="gauge-icon-circle timer-icon">⏱️</div>
+          <div class="gauge-bar-wrap">
+            <div id="timer-meter-fill" class="gauge-fill green" style="width: 100%;"></div>
+            <span id="shift-timer" class="gauge-overlay-text">--:--</span>
           </div>
         </div>
-      </section>
+
+        <div class="gauge-pill" title="Kitchen Safety Rating">
+          <div class="gauge-icon-circle star-icon">⭐</div>
+          <div class="gauge-bar-wrap">
+            <div id="safety-meter-fill" class="gauge-fill blue" style="width: 100%;"></div>
+            <span id="safety-score-text" class="gauge-overlay-text">100%</span>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <!-- MAIN VIEWPORT: Top-Down 2D Kitchen Canvas + Overlays -->
+    <!-- FULL-SIZE KITCHEN VIEWPORT -->
     <main id="viewport-container">
-      <canvas id="kitchen-canvas" width="800" height="500"></canvas>
+      <canvas id="kitchen-canvas" width="960" height="540" aria-label="Interactive Kitchen Simulator"></canvas>
 
-      <!-- PAPA'S-STYLE ORDER TICKET PICKER OVERLAY -->
-      <div id="recipe-picker-overlay" class="overlay-screen">
-        <div class="picker-panel">
-          <div class="picker-header">
-            <span class="picker-kicker">PAPA'S SAFETY KITCHEN</span>
-            <h2>Pick Your Order Ticket</h2>
-            <p>Beat the recommended time and keep a 100% Safety Rating!</p>
-          </div>
-          <div id="recipe-cards-grid" class="recipe-grid"></div>
-        </div>
-      </div>
-
-      <!-- STATION MINIGAME OVERLAY SHELL (Populated on station interaction) -->
-      <div id="station-overlay" class="overlay-screen hidden">
-        <div class="station-modal">
-          <div class="station-modal-header">
-            <h2 id="station-modal-title">Station</h2>
-            <button type="button" id="btn-close-station" class="close-modal-btn">Back to Kitchen (Esc)</button>
-          </div>
-          <div id="station-modal-body" class="station-modal-body"></div>
-        </div>
-      </div>
-
-      <!-- Floating Toast for Safety Alerts & Station Feedback -->
+      <!-- Feedback Toast Notification -->
       <div id="feedback-toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-      <!-- Contextual Interaction Prompt -->
+      <!-- Contextual Station Interaction Prompt -->
       <div id="interact-prompt" class="interact-banner hidden">
-        <span id="interact-text">Press <strong>E</strong> or tap <strong>USE</strong> to open Station</span>
-      </div>
-    </main>
-
-    <!-- BOTTOM HUD: Inventory Hotbar, Hygiene Status & Mobile Controls -->
-    <footer id="bottom-hud">
-      <div class="hygiene-pill" id="hands-status">
-        <span class="status-dot clean"></span>
-        <span>Hands: <strong>Clean</strong></span>
+        <span id="interact-text">Press <strong>E</strong> or tap <strong>USE</strong></span>
       </div>
 
-      <div class="hotbar" aria-label="Chef Inventory">
-        <div class="slot active" id="slot-held" title="Basket / Held Items">
-          <span class="slot-label">BASKET</span>
+      <!-- Floating Bottom-Left Hygiene & Inventory Dock -->
+      <div id="floating-dock" class="floating-dock">
+        <div id="hands-status" class="dock-pill">
+          <span class="status-dot clean"></span>
+          <span>Hands: <strong>Clean</strong></span>
+        </div>
+
+        <div class="dock-slot active" id="slot-held">
           <span class="slot-icon" id="held-icon">🧺</span>
           <span class="slot-name" id="held-name">Empty</span>
         </div>
-        <div class="slot" id="slot-ppe" title="Emergency Gear">
-          <span class="slot-label">EMERGENCY</span>
+
+        <div class="dock-slot" id="slot-ppe">
           <span class="slot-icon" id="ppe-icon">🧯</span>
           <span class="slot-name" id="ppe-name">None</span>
         </div>
       </div>
 
-      <!-- Touch / On-Screen Action Controls for Phones & Tablets -->
-      <div class="touch-controls" aria-label="Touch Controls">
+      <!-- Floating Bottom-Right Touch / Quick Controls -->
+      <div class="floating-controls" aria-label="Touch Controls">
         <div class="dpad">
           <button type="button" class="pad-btn" data-dir="up" aria-label="Move Up">▲</button>
           <div class="dpad-mid">
@@ -106,10 +98,33 @@
         </div>
         <button type="button" id="btn-mobile-interact" class="action-btn">USE</button>
       </div>
-    </footer>
+
+      <!-- RECIPE PICKER OVERLAY (Shown at start of shift & between orders) -->
+      <section id="recipe-picker-overlay" class="overlay-screen" aria-label="Choose a Recipe Order">
+        <div class="picker-panel">
+          <div class="picker-header">
+            <span class="picker-kicker">ORDER BOARD</span>
+            <h2>Choose an Order Ticket</h2>
+            <p>Each shift features fresh dishes and special customer ingredient swaps!</p>
+          </div>
+          <div id="recipe-cards-grid" class="recipe-grid"></div>
+        </div>
+      </section>
+
+      <!-- STATION INTERACTION MODAL (Fridge, Sink, Prep, Stove, Plating) -->
+      <section id="station-overlay" class="overlay-screen hidden" aria-label="Station Activity">
+        <div class="station-modal">
+          <div class="station-modal-header">
+            <h2 id="station-modal-title">Station</h2>
+            <button type="button" id="btn-close-station" class="close-modal-btn">✕ Back to Kitchen</button>
+          </div>
+          <div id="station-modal-body" class="station-modal-body"></div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- Scripts loaded in order: DATA -> ENGINE -->
+  <!-- Scripts loaded in order: Data -> Engine -->
   <script src="1_data/data.js"></script>
   <script src="2_script/script.js"></script>
 </body>
