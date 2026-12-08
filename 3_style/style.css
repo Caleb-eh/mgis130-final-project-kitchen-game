@@ -371,7 +371,7 @@ body {
   text-align: center;
 }
 
-/* --- FRIDGE & SINK MINIGAME STYLES --- */
+/* --- FRIDGE, SINK & PREP MINIGAME STYLES --- */
 .mg-subtitle {
   font-size: 0.9rem;
   color: var(--text-muted);
@@ -539,6 +539,110 @@ body {
   background: #dcfce7;
   border-color: var(--accent-green);
   color: #166534;
+  cursor: default;
+}
+
+/* --- PREP COUNTER STYLES --- */
+.claw-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+
+.claw-banner.unsafe {
+  background: #fef3c7;
+  border: 2px solid #f59e0b;
+}
+
+.claw-banner.safe {
+  background: #dcfce7;
+  border: 2px solid #22c55e;
+}
+
+.claw-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.84rem;
+}
+
+.cutting-board {
+  background: #fef9c3;
+  border: 3px solid #ca8a04;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.board-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #854d0e;
+  margin-bottom: 10px;
+}
+
+.chop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chop-card {
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.chop-card.chopped {
+  background: #f0fdf4;
+  border-color: var(--accent-green);
+}
+
+.chop-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.chop-icon {
+  font-size: 1.6rem;
+}
+
+.chop-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.chop-status {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.chop-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.chop-btn:disabled {
+  background: var(--accent-green);
   cursor: default;
 }
 

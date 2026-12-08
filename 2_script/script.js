@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
-   Includes Papa's-style Recipe Selector, Top-Down Kitchen, Fridge & Sink Minigames
+   Includes Recipe Selector, Top-Down Kitchen, Fridge, Sink & Prep Minigames
    ========================================================================== */
 
 (function () {
@@ -47,6 +47,7 @@
     hasExtinguisher: false,
     stoveOnFire: false,
     contaminatedHands: false,
+    clawGripActive: false,
     nearbyStation: null,
     activeMinigame: null,
     targetPoint: null,
@@ -81,7 +82,13 @@
   }
 
   // --- HELPER: APPLY SAFETY PENALTY ---
-  function applySafetyPenalty(ruleKey) {
+  function applySafetyPenalty(ruleKey, customMessage) {
+    if (customMessage) {
+      state.safetyScore = Math.max(0, state.safetyScore - 10);
+      showToast(`-10% ${customMessage}`, 3600);
+      updateHUD();
+      return;
+    }
     const rule = SAFETY_RULES[ruleKey];
     if (!rule) return;
     state.safetyScore = Math.max(0, state.safetyScore - rule.penalty);
@@ -122,6 +129,7 @@
     state.hasExtinguisher = false;
     state.stoveOnFire = false;
     state.contaminatedHands = false;
+    state.clawGripActive = false;
     state.targetPoint = null;
     state.chef.x = 400;
     state.chef.y = 260;
@@ -231,11 +239,11 @@
         const template = recipe.ingredients.find((i) => i.id === ingId);
         if (!template || state.basket.some((b) => b.id === ingId)) return;
 
-        // Add ingredient to basket with fresh prep/cook status flags
         state.basket.push({
           ...template,
           washed: !template.needsWash,
           chopped: !template.needsChop,
+          chopCount: 0,
           cooked: !template.needsCook
         });
 
@@ -317,7 +325,6 @@
         const item = state.basket.find((b) => b.id === id);
         if (!item || item.washed) return;
 
-        // Safety check: washing produce while hands still have raw poultry/meat germs!
         if (state.contaminatedHands) {
           applySafetyPenalty("NO_HANDWASH");
           return;
@@ -327,6 +334,97 @@
         showToast(`💧 Rinsed ${item.name} clean under cold running water!`);
         updateHUD();
         renderSinkMinigame();
+      });
+    });
+  }
+
+  // --- MINIGAME 3: PREP COUNTER (SAFE CHOPPING) ---
+  function renderPrepMinigame() {
+    const choppableItems = state.basket.filter((item) => item.needsChop);
+
+    stationModalBody.innerHTML = `
+      <p class="mg-subtitle">Use the <strong>Claw Grip</strong> to curl your fingertips safely away from the knife blade!</p>
+
+      <div class="claw-banner ${state.clawGripActive ? "safe" : "unsafe"}">
+        <div class="claw-info">
+          <strong>${state.clawGripActive ? "✊ Claw Grip Active (Fingers Safe!)" : "🖐️ Flat Fingers Exposed (Unsafe!)"}</strong>
+          <span>Tap the button or hold <strong>Shift</strong> while slicing</span>
+        </div>
+        <button type="button" id="btn-toggle-claw" class="mg-action-btn ${state.clawGripActive ? "done" : "warn"}">
+          ${state.clawGripActive ? "✅ Claw Grip ON" : "✊ Enable Claw Grip"}
+        </button>
+      </div>
+
+      <div class="cutting-board">
+        <div class="board-label">SANITARY CUTTING BOARD</div>
+        ${
+          choppableItems.length === 0
+            ? `<p class="basin-desc" style="margin:18px 0;">Grab produce from the <strong>Fridge &amp; Pantry</strong> first, and rinse it at the <strong>Sink</strong>!</p>`
+            : `<div class="chop-list">
+                ${choppableItems
+                  .map((item) => {
+                    const cuts = item.chopCount || 0;
+                    return `
+                      <div class="chop-card ${item.chopped ? "chopped" : ""}">
+                        <div class="chop-header">
+                          <span class="chop-icon">${item.icon}</span>
+                          <div class="chop-meta">
+                            <div class="chop-name">${item.name}</div>
+                            <div class="chop-status">
+                              ${!item.washed ? "⚠️ Needs Rinse at Sink" : item.chopped ? "✅ Sliced & Ready" : `Slices: ${cuts} / 4`}
+                            </div>
+                          </div>
+                        </div>
+                        <button type="button" class="chop-btn" data-chop-id="${item.id}" ${item.chopped ? "disabled" : ""}>
+                          ${item.chopped ? "✅ Done" : "🔪 Slice"}
+                        </button>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+        }
+      </div>
+    `;
+
+    const clawBtn = document.getElementById("btn-toggle-claw");
+    if (clawBtn) {
+      clawBtn.addEventListener("click", () => {
+        state.clawGripActive = !state.clawGripActive;
+        renderPrepMinigame();
+      });
+    }
+
+    stationModalBody.querySelectorAll(".chop-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.chopId;
+        const item = state.basket.find((b) => b.id === id);
+        if (!item || item.chopped) return;
+
+        // Safety Check 1: Clean hands before touching ready-to-eat produce
+        if (state.contaminatedHands) {
+          applySafetyPenalty("NO_HANDWASH");
+          return;
+        }
+
+        // Safety Check 2: Produce must be washed at the sink first
+        if (!item.washed) {
+          applySafetyPenalty("UNWASHED_PRODUCE");
+          return;
+        }
+
+        // Safety Check 3: Claw grip must be active when using a chef knife
+        if (!state.clawGripActive) {
+          applySafetyPenalty(null, "Knife Safety Alert: Curl your fingers into the Claw Grip before slicing!");
+          return;
+        }
+
+        item.chopCount = (item.chopCount || 0) + 1;
+        if (item.chopCount >= 4) {
+          item.chopped = true;
+          showToast(`🔪 Nicely sliced ${item.name}!`);
+        }
+        renderPrepMinigame();
       });
     });
   }
@@ -375,7 +473,6 @@
     state.targetPoint = null;
     stationModalTitle.textContent = `${station.icon} ${station.name}`;
 
-    // Fire emergency handling when interacting with Stove or Fire Safety Station
     if (station.id === "safety") {
       state.hasExtinguisher = true;
       stationModalBody.innerHTML = `
@@ -415,8 +512,10 @@
     } else if (station.id === "sink") {
       handScrubCount = 0;
       renderSinkMinigame();
+    } else if (station.id === "prep") {
+      renderPrepMinigame();
     } else {
-      // Placeholder frame ready for Prep, Stove, and Plating minigames next
+      // Placeholder frame ready for Stove and Plating minigames next
       stationModalBody.innerHTML = `
         <p style="font-size:1rem; font-weight:700; margin-bottom:8px;">${station.name} Ready</p>
         <p style="color:#475569; font-size:0.9rem; margin-bottom:14px;">${station.description}</p>
@@ -461,6 +560,14 @@
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
+
+    // Hold Shift to activate Claw Grip inside Prep station
+    if (e.key === "Shift" && state.activeMinigame === "prep" && !state.clawGripActive) {
+      state.clawGripActive = true;
+      renderPrepMinigame();
+      return;
+    }
+
     if (key === "escape" && state.activeMinigame) {
       closeStationModal();
       return;
@@ -480,6 +587,11 @@
 
   window.addEventListener("keyup", (e) => {
     const key = e.key.toLowerCase();
+    if (e.key === "Shift" && state.activeMinigame === "prep" && state.clawGripActive) {
+      state.clawGripActive = false;
+      renderPrepMinigame();
+      return;
+    }
     if (key === "w" || e.key === "ArrowUp") keys.up = false;
     if (key === "s" || e.key === "ArrowDown") keys.down = false;
     if (key === "a" || e.key === "ArrowLeft") keys.left = false;
@@ -537,14 +649,12 @@
       return;
     }
 
-    // Order timer counts down recommended time, then tracks overtime
     if (state.timeRemaining > 0) {
       state.timeRemaining = Math.max(0, state.timeRemaining - dt);
     } else {
       state.overtimeSeconds += dt;
     }
 
-    // Freeze chef walking while a station overlay is open
     if (state.activeMinigame) {
       interactPromptEl.classList.add("hidden");
       updateHUD();
@@ -603,13 +713,11 @@
       }
     }
 
-    // Subtle kitchen prep rug / mat in center
     ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
     ctx.beginPath();
     ctx.roundRect(140, 165, 520, 175, 18);
     ctx.fill();
 
-    // Outer kitchen wall border
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
