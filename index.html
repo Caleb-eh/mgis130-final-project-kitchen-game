@@ -100,14 +100,14 @@
       </div>
 
       <!-- RECIPE PICKER OVERLAY (Shown at start of shift & between orders) -->
-      <section id="recipe-picker-overlay" class="overlay-screen" aria-label="Choose a Recipe Order">
+      <section id="recipe-picker-overlay" class="overlay-screen" aria-label="Incoming Order Ticket">
         <div class="picker-panel">
           <div class="picker-header">
-            <span class="picker-kicker">ORDER BOARD</span>
-            <h2>Choose an Order Ticket</h2>
-            <p>Each shift features fresh dishes and special customer ingredient swaps!</p>
+            <span class="picker-kicker" id="shift-progress-kicker">SHIFT ORDER 1 OF 5</span>
+            <h2>Incoming Order Ticket</h2>
+            <p>Complete 5 randomly generated orders to finish your kitchen shift!</p>
           </div>
-          <div id="recipe-cards-grid" class="recipe-grid"></div>
+          <div id="recipe-cards-grid" class="recipe-grid single-ticket-view"></div>
         </div>
       </section>
 
