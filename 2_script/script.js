@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
-   Includes Recipe Selector, Top-Down Kitchen, Fridge, Sink, Prep & Stove
+   Complete Gameplay Loop: Recipe Picker, Fridge, Sink, Prep, Stove & Plating
    ========================================================================== */
 
 (function () {
@@ -40,10 +40,12 @@
   const state = {
     activeRecipe: null,
     orderCount: 0,
+    completedOrders: 0,
     safetyScore: 100,
     timeRemaining: 0,
     overtimeSeconds: 0,
     basket: [],
+    platedZones: { top: null, left: null, right: null },
     hasExtinguisher: false,
     wearingOvenMitts: false,
     stoveOnFire: false,
@@ -127,6 +129,7 @@
     state.timeRemaining = recipe.recommendedTime;
     state.overtimeSeconds = 0;
     state.basket = [];
+    state.platedZones = { top: null, left: null, right: null };
     state.hasExtinguisher = false;
     state.wearingOvenMitts = false;
     state.stoveOnFire = false;
@@ -518,13 +521,11 @@
         const item = state.basket.find((b) => b.id === id);
         if (!item || item.cooked) return;
 
-        // Safety Check: Must wear oven mitts to handle hot pans
         if (!state.wearingOvenMitts) {
           applySafetyPenalty("NO_OVEN_MITTS");
           return;
         }
 
-        // Start cooking if not started yet
         if (!item.cooking) {
           if (!item.washed) {
             applySafetyPenalty("UNWASHED_PRODUCE");
@@ -541,7 +542,6 @@
           return;
         }
 
-        // Pull off heat if currently cooking
         if (item.cookProgress < 75) {
           applySafetyPenalty(null, `Undercooked! Wait until ${item.name} reaches the green 165°F zone (75%+).`);
           return;
@@ -554,6 +554,170 @@
         renderStoveMinigame();
       });
     });
+  }
+
+  // --- MINIGAME 5: PLATING WINDOW & ORDER SCORECARD ---
+  function renderPlatingMinigame() {
+    const recipe = state.activeRecipe;
+    const allZonesFilled =
+      Boolean(state.platedZones.top) &&
+      Boolean(state.platedZones.left) &&
+      Boolean(state.platedZones.right);
+
+    const renderZoneSlot = (zoneKey, zoneLabel) => {
+      const targetItem = recipe.ingredients.find((i) => i.plateZone === zoneKey);
+      const platedItem = state.platedZones[zoneKey];
+      return `
+        <div class="plate-zone ${platedItem ? "filled" : ""}">
+          <span class="zone-tag">${zoneLabel}</span>
+          <span class="zone-icon">${platedItem ? platedItem.icon : targetItem ? targetItem.icon : "🍽️"}</span>
+          <span class="zone-name">${platedItem ? `✅ ${platedItem.name}` : `Target: ${targetItem ? targetItem.name : ""}`}</span>
+        </div>
+      `;
+    };
+
+    stationModalBody.innerHTML = `
+      <p class="mg-subtitle">Tap each prepared ingredient in your basket to arrange it on the plate just like the order diagram!</p>
+
+      <div class="plating-arena">
+        <div class="ceramic-plate">
+          <div class="plate-row-top">
+            ${renderZoneSlot("top", "TOP GARNISH")}
+          </div>
+          <div class="plate-row-bottom">
+            ${renderZoneSlot("left", "LEFT MAIN")}
+            ${renderZoneSlot("right", "RIGHT SIDE")}
+          </div>
+        </div>
+
+        <div class="basket-tray">
+          <div class="shelf-title">🧺 Your Basket</div>
+          ${
+            state.basket.length === 0
+              ? `<p class="basin-desc">Your basket is empty! Visit the Fridge, Sink, Prep, and Stove first.</p>`
+              : `<div class="shelf-items">
+                  ${state.basket
+                    .map((item) => {
+                      const isPlated = Object.values(state.platedZones).some((z) => z && z.id === item.id);
+                      const isReady = item.washed && item.chopped && item.cooked;
+                      let badgeText = "+ Plate Item";
+                      if (isPlated) badgeText = "✅ On Plate";
+                      else if (!item.washed) badgeText = "⚠️ Rinse at Sink";
+                      else if (!item.chopped) badgeText = "⚠️ Chop at Prep";
+                      else if (!item.cooked) badgeText = "⚠️ Cook at Stove";
+
+                      return `
+                        <button type="button" class="ing-btn ${isPlated ? "collected" : ""}" data-plate-id="${item.id}" ${isPlated ? "disabled" : ""}>
+                          <span class="ing-icon">${item.icon}</span>
+                          <span class="ing-name">${item.name}</span>
+                          <span class="ing-tag">${badgeText}</span>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>`
+          }
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <button type="button" id="btn-serve-order" class="mg-action-btn ${allZonesFilled ? "done" : "warn"}" style="width:100%; font-size:1rem;">
+          ${allZonesFilled ? "🛎️ Ring Bell & Serve Order!" : "Plate All 3 Ingredients to Serve"}
+        </button>
+      </div>
+    `;
+
+    stationModalBody.querySelectorAll(".ing-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.plateId;
+        const item = state.basket.find((b) => b.id === id);
+        if (!item) return;
+
+        if (state.contaminatedHands) {
+          applySafetyPenalty("NO_HANDWASH");
+          return;
+        }
+        if (!item.washed) {
+          applySafetyPenalty("UNWASHED_PRODUCE");
+          return;
+        }
+        if (!item.chopped) {
+          showToast(`Chop ${item.name} at the Prep Counter before plating!`);
+          return;
+        }
+        if (!item.cooked) {
+          showToast(`Cook ${item.name} at the Stove before plating!`);
+          return;
+        }
+
+        state.platedZones[item.plateZone] = item;
+        showToast(`🍽️ Plated ${item.name} in the ${item.plateZone.toUpperCase()} zone!`);
+        renderPlatingMinigame();
+      });
+    });
+
+    const serveBtn = document.getElementById("btn-serve-order");
+    if (serveBtn) {
+      serveBtn.addEventListener("click", () => {
+        if (!allZonesFilled) {
+          showToast("Place all 3 prepared ingredients onto the plate first!");
+          return;
+        }
+        if (state.stoveOnFire) {
+          showToast("🔥 Put out the stove fire before serving the order!");
+          return;
+        }
+
+        let overtimeNotice = "";
+        if (state.overtimeSeconds > 0) {
+          applySafetyPenalty("OVERTIME");
+          overtimeNotice = `<p style="color:#dc2626; font-weight:700; margin-top:6px;">⏱ Went overtime by +${formatSeconds(state.overtimeSeconds)} (-10%)</p>`;
+        }
+
+        state.completedOrders += 1;
+        const score = state.safetyScore;
+        let grade = "A+ Master Safety Chef";
+        if (score < 70) grade = "C — Needs Safer Kitchen Habits";
+        else if (score < 90) grade = "B — Good Job, Watch the Details!";
+
+        stationModalTitle.textContent = "🛎️ Order Served! Health Inspector Report";
+        stationModalBody.innerHTML = `
+          <div class="scorecard-box">
+            <div class="scorecard-icons">${recipe.ingredients.map((i) => i.icon).join(" ")}</div>
+            <h3 style="font-size:1.3rem; margin-bottom:4px;">${recipe.name} Served!</h3>
+            <p style="color:#475569; font-size:0.92rem; margin-bottom:12px;">Orders Completed This Shift: <strong>${state.completedOrders}</strong></p>
+
+            <div class="scorecard-stats">
+              <div class="stat-pill">
+                <span>SAFETY SCORE</span>
+                <strong>${score}%</strong>
+              </div>
+              <div class="stat-pill">
+                <span>TIME STATUS</span>
+                <strong>${state.overtimeSeconds > 0 ? `+${formatSeconds(state.overtimeSeconds)} Over` : `${formatSeconds(state.timeRemaining)} Left`}</strong>
+              </div>
+            </div>
+
+            <div class="grade-banner">${grade}</div>
+            ${overtimeNotice}
+
+            <button type="button" id="btn-next-ticket" class="start-ticket-btn" style="margin-top:14px; font-size:1rem; padding:12px;">
+              📋 Pick Next Order Ticket
+            </button>
+          </div>
+        `;
+
+        const nextBtn = document.getElementById("btn-next-ticket");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            closeStationModal();
+            state.activeRecipe = null;
+            recipePickerOverlay.classList.remove("hidden");
+            updateHUD();
+          });
+        }
+      });
+    }
   }
 
   // --- COLLISION DETECTION ---
@@ -652,14 +816,8 @@
       renderPrepMinigame();
     } else if (station.id === "stove") {
       renderStoveMinigame();
-    } else {
-      stationModalBody.innerHTML = `
-        <p style="font-size:1rem; font-weight:700; margin-bottom:8px;">${station.name} Ready</p>
-        <p style="color:#475569; font-size:0.9rem; margin-bottom:14px;">${station.description}</p>
-        <p style="background:#f1f5f9; padding:10px; border-radius:8px; font-size:0.85rem; color:#334155;">
-          Coming next: interactive <strong>${station.name}</strong> minigame!
-        </p>
-      `;
+    } else if (station.id === "plating") {
+      renderPlatingMinigame();
     }
 
     stationOverlay.classList.remove("hidden");
