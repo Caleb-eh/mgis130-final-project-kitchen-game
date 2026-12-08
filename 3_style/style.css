@@ -118,6 +118,16 @@ body {
   font-weight: 600;
 }
 
+.step-item.swap-alert {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
+  margin-bottom: 2px;
+}
+
 .status-cluster {
   flex: 1 1 260px;
   display: flex;
@@ -216,7 +226,7 @@ body {
   border-radius: 16px;
   padding: 18px;
   width: 100%;
-  max-width: 720px;
+  max-width: 740px;
   max-height: 100%;
   overflow-y: auto;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
@@ -251,7 +261,7 @@ body {
 
 .recipe-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
   gap: 12px;
 }
 
@@ -269,6 +279,11 @@ body {
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
+.ticket-card.special-ticket {
+  border-top-color: var(--accent-amber);
+  background: #fffdf7;
+}
+
 .ticket-card:hover {
   transform: translateY(-3px);
   border-color: var(--accent-blue);
@@ -278,9 +293,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
   color: var(--text-muted);
+}
+
+.swap-badge {
+  background: #fef3c7;
+  color: #b45309;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
 }
 
 .ticket-time {
@@ -291,7 +314,7 @@ body {
 }
 
 .ticket-title {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--text-main);
 }
@@ -302,6 +325,17 @@ body {
   line-height: 1.35;
 }
 
+.customer-note-box {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-radius: 8px;
+  line-height: 1.3;
+}
+
 .ticket-icons {
   font-size: 1.35rem;
   background: #f8fafc;
@@ -309,6 +343,13 @@ body {
   border-radius: 8px;
   text-align: center;
   letter-spacing: 4px;
+}
+
+.ticket-ing-list {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .start-ticket-btn {
@@ -333,7 +374,7 @@ body {
   border: 3px solid #334155;
   border-radius: 16px;
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   max-height: 100%;
   display: flex;
   flex-direction: column;
@@ -366,39 +407,224 @@ body {
 }
 
 .station-modal-body {
-  padding: 18px;
+  padding: 14px 16px;
   overflow-y: auto;
   text-align: center;
 }
 
-/* --- FRIDGE, SINK, PREP, STOVE & PLATING MINIGAME STYLES --- */
+/* --- STOCKED WOODEN PANTRY + STAINLESS REFRIGERATOR + BASKET --- */
+.ticket-reminder-bar {
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reminder-title {
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.reminder-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.reminder-swap {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.visual-kitchen-storage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pantry-cabinet {
+  background: linear-gradient(180deg, #92400e 0%, #78350f 100%);
+  border: 3px solid #451a03;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.fridge-cabinet {
+  background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+  border: 3px solid #64748b;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.cabinet-header {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.pantry-cabinet .cabinet-header {
+  background: #451a03;
+  color: #fde68a;
+}
+
+.fridge-cabinet .cabinet-header {
+  background: #334155;
+  color: #f8fafc;
+}
+
+.cabinet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.stock-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.pantry-cabinet .stock-cell {
+  background: #fef3c7;
+  border: 2px solid #b45309;
+  color: #451a03;
+}
+
+.fridge-cabinet .stock-cell {
+  background: #ffffff;
+  border: 2px solid #93c5fd;
+  color: #1e293b;
+}
+
+.stock-cell:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+}
+
+.stock-cell.in-basket {
+  background: #dcfce7 !important;
+  border-color: var(--accent-green) !important;
+  opacity: 0.75;
+  cursor: default;
+}
+
+.stock-emoji {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.stock-label {
+  font-size: 0.67rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.stock-check {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  background: var(--accent-green);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- WOODEN COUNTER & CHEF'S BASKET --- */
+.counter-basket-tray {
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  border: 3px solid #78350f;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #ffffff;
+}
+
+.basket-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.basket-tip {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+}
+
+.basket-slots-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.basket-slot {
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.basket-slot.empty {
+  background: rgba(255, 255, 255, 0.16);
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.basket-slot.filled {
+  background: #ffffff;
+  border: 2px solid #16a34a;
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+
+.basket-slot-icon {
+  font-size: 1.45rem;
+}
+
+/* --- SHARED MINIGAME BUTTONS & SINK --- */
 .mg-subtitle {
   font-size: 0.9rem;
   color: var(--text-muted);
   margin-bottom: 14px;
-}
-
-.fridge-layout {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-  text-align: left;
-}
-
-.shelf-box {
-  border-radius: 12px;
-  padding: 12px;
-  border: 2px solid #cbd5e1;
-}
-
-.fridge-shelf {
-  background: #eff6ff;
-  border-color: #93c5fd;
-}
-
-.pantry-shelf {
-  background: #fefce8;
-  border-color: #fde047;
 }
 
 .shelf-title {
@@ -427,12 +653,6 @@ body {
   cursor: pointer;
   font-weight: 700;
   color: var(--text-main);
-  transition: transform 0.1s ease, border-color 0.15s ease;
-}
-
-.ing-btn:hover:not(:disabled) {
-  border-color: var(--accent-blue);
-  transform: translateY(-1px);
 }
 
 .ing-btn.collected {
@@ -457,15 +677,6 @@ body {
   padding: 3px 8px;
   border-radius: 999px;
   background: #f1f5f9;
-}
-
-.mg-footer-note {
-  margin-top: 14px;
-  padding: 8px 12px;
-  background: #f8fafc;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  color: var(--text-main);
 }
 
 .sink-grid {
@@ -1039,5 +1250,8 @@ body {
   }
   #bottom-hud {
     justify-content: center;
+  }
+  .cabinet-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

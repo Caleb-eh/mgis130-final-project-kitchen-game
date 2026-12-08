@@ -1,6 +1,7 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
-   Complete Gameplay Loop: Recipe Picker, Fridge, Sink, Prep, Stove & Plating
+   Complete Gameplay Loop: Dynamic Tickets, Stocked Pantry/Fridge, Sink,
+   Prep Counter, Stove & Oven, Fire Safety, and Plating Window.
    ========================================================================== */
 
 (function () {
@@ -38,6 +39,7 @@
 
   // --- GAME STATE ---
   const state = {
+    ticketBoard: [],
     activeRecipe: null,
     orderCount: 0,
     completedOrders: 0,
@@ -75,7 +77,7 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
-  function showToast(message, durationMs = 2800) {
+  function showToast(message, durationMs = 3000) {
     toastEl.textContent = message;
     toastEl.classList.remove("hidden");
     if (toastTimeout) clearTimeout(toastTimeout);
@@ -99,34 +101,92 @@
     updateHUD();
   }
 
+  // --- BUILD DYNAMIC TICKETS (WITH OCCASIONAL CUSTOMER SWAPS) ---
+  function buildTicketFromBase(baseRecipe, forceSwap) {
+    const hasSubs = Array.isArray(baseRecipe.substitutions) && baseRecipe.substitutions.length > 0;
+    const applySwap = hasSubs && forceSwap;
+    const chosenSub = applySwap
+      ? baseRecipe.substitutions[Math.floor(Math.random() * baseRecipe.substitutions.length)]
+      : null;
+
+    const ingredients = baseRecipe.baseIngredients.map((slot) => {
+      const finalCatalogId =
+        chosenSub && slot.catalogId === chosenSub.swapOutId ? chosenSub.swapInId : slot.catalogId;
+      const itemData = INGREDIENT_CATALOG[finalCatalogId];
+      return {
+        ...itemData,
+        plateZone: slot.plateZone
+      };
+    });
+
+    const ingNames = ingredients.map((i) => i.name).join(", ");
+    const steps = [
+      `1. Ticket Items: ${ingNames}`,
+      `2. Sink: Wash hands after raw meat & rinse fresh produce`,
+      `3. Prep & Stove: Claw Grip to chop, Oven Mitts to cook to 165°F+`,
+      `4. Plating Window: Plate all 3 items & ring bell`
+    ];
+
+    return {
+      id: `${baseRecipe.id}_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      name: chosenSub ? chosenSub.newName : baseRecipe.baseName,
+      difficulty: chosenSub ? "SPECIAL ORDER" : baseRecipe.difficulty,
+      recommendedTime: baseRecipe.recommendedTime,
+      description: baseRecipe.description,
+      customerNote: chosenSub ? chosenSub.customerNote : null,
+      ingredients,
+      steps
+    };
+  }
+
+  function generateTicketBoard() {
+    // Pick 3 recipes for the board; at least 1 or 2 will include a live customer swap
+    const shuffled = [...BASE_RECIPES].sort(() => Math.random() - 0.5).slice(0, 3);
+    state.ticketBoard = shuffled.map((base, idx) => {
+      const shouldSwap = idx === 1 || Math.random() < 0.45;
+      return buildTicketFromBase(base, shouldSwap);
+    });
+  }
+
   // --- RENDER RECIPE PICKER CARDS ---
   function renderRecipePicker() {
+    if (state.ticketBoard.length === 0) {
+      generateTicketBoard();
+    }
+
     recipeCardsGrid.innerHTML = "";
-    RECIPES.forEach((recipe) => {
+    state.ticketBoard.forEach((ticket) => {
       const card = document.createElement("div");
-      card.className = "ticket-card";
-      const iconsStr = recipe.ingredients.map((i) => i.icon).join(" ");
+      card.className = `ticket-card ${ticket.customerNote ? "special-ticket" : ""}`;
+      const iconsStr = ticket.ingredients.map((i) => i.icon).join(" ");
+      const ingListStr = ticket.ingredients.map((i) => i.name).join(" • ");
+
       card.innerHTML = `
         <div class="ticket-top">
-          <span>${recipe.difficulty.toUpperCase()}</span>
-          <span class="ticket-time">⏱ ${formatSeconds(recipe.recommendedTime)}</span>
+          <span class="${ticket.customerNote ? "swap-badge" : ""}">${ticket.difficulty.toUpperCase()}</span>
+          <span class="ticket-time">⏱ ${formatSeconds(ticket.recommendedTime)}</span>
         </div>
-        <div class="ticket-title">${recipe.name}</div>
-        <div class="ticket-desc">${recipe.description}</div>
+        <div class="ticket-title">${ticket.name}</div>
+        ${
+          ticket.customerNote
+            ? `<div class="customer-note-box">📝 ${ticket.customerNote}</div>`
+            : `<div class="ticket-desc">${ticket.description}</div>`
+        }
         <div class="ticket-icons">${iconsStr}</div>
+        <div class="ticket-ing-list">${ingListStr}</div>
         <button type="button" class="start-ticket-btn">Cook This Order</button>
       `;
       card.querySelector(".start-ticket-btn").addEventListener("click", () => {
-        selectRecipe(recipe);
+        selectRecipe(ticket);
       });
       recipeCardsGrid.appendChild(card);
     });
   }
 
-  function selectRecipe(recipe) {
-    state.activeRecipe = recipe;
+  function selectRecipe(ticket) {
+    state.activeRecipe = ticket;
     state.orderCount += 1;
-    state.timeRemaining = recipe.recommendedTime;
+    state.timeRemaining = ticket.recommendedTime;
     state.overtimeSeconds = 0;
     state.basket = [];
     state.platedZones = { top: null, left: null, right: null };
@@ -139,17 +199,22 @@
     state.chef.x = 400;
     state.chef.y = 260;
 
-    orderBadgeEl.textContent = `ORDER #${state.orderCount}`;
-    recipeTitleEl.textContent = recipe.name;
+    orderBadgeEl.textContent = ticket.customerNote ? `SWAP #${state.orderCount}` : `ORDER #${state.orderCount}`;
+    recipeTitleEl.textContent = ticket.name;
     changeRecipeBtn.classList.remove("hidden");
 
-    recipeStepsEl.innerHTML = recipe.steps
-      .map((step, idx) => `<li class="step-item ${idx === 0 ? "active" : ""}">${step}</li>`)
-      .join("");
+    const listHTML = [];
+    if (ticket.customerNote) {
+      listHTML.push(`<li class="step-item swap-alert">📝 ${ticket.customerNote}</li>`);
+    }
+    ticket.steps.forEach((step, idx) => {
+      listHTML.push(`<li class="step-item ${idx === 0 ? "active" : ""}">${step}</li>`);
+    });
+    recipeStepsEl.innerHTML = listHTML.join("");
 
     recipePickerOverlay.classList.add("hidden");
     updateHUD();
-    showToast(`Order #${state.orderCount}: ${recipe.name}! Walk to a station and press E or USE.`);
+    showToast(`Order #${state.orderCount}: ${ticket.name}! Check the ticket carefully at the Fridge & Pantry.`);
   }
 
   // --- UPDATE HUD ---
@@ -177,7 +242,7 @@
 
     if (state.basket.length > 0) {
       heldIconEl.textContent = state.basket.map((i) => i.icon).join("");
-      heldNameEl.textContent = `${state.basket.length} Item${state.basket.length > 1 ? "s" : ""}`;
+      heldNameEl.textContent = `${state.basket.length} / 3 Items`;
     } else {
       heldIconEl.textContent = "🧺";
       heldNameEl.textContent = "Empty";
@@ -201,67 +266,117 @@
     }
   }
 
-  // --- MINIGAME 1: FRIDGE & PANTRY ---
+  // --- MINIGAME 1: STOCKED PANTRY & REFRIGERATOR + CHEF'S BASKET ---
   function renderFridgeMinigame() {
     const recipe = state.activeRecipe;
-    const fridgeItems = recipe.ingredients.filter((i) => i.category === "fridge");
-    const pantryItems = recipe.ingredients.filter((i) => i.category === "pantry");
+    const allCatalogItems = Object.values(INGREDIENT_CATALOG);
+    const pantryStock = allCatalogItems.filter((i) => i.category === "pantry");
+    const fridgeStock = allCatalogItems.filter((i) => i.category === "fridge");
 
-    const buildShelfHTML = (title, items, shelfClass) => `
-      <div class="shelf-box ${shelfClass}">
-        <div class="shelf-title">${title}</div>
-        <div class="shelf-items">
-          ${items
-            .map((item) => {
-              const inBasket = state.basket.some((b) => b.id === item.id);
-              const isRawProtein = item.id.startsWith("raw_");
-              return `
-                <button type="button" class="ing-btn ${inBasket ? "collected" : ""}" data-ing-id="${item.id}" ${inBasket ? "disabled" : ""}>
-                  <span class="ing-icon">${item.icon}</span>
-                  <span class="ing-name">${item.name}</span>
-                  <span class="ing-tag">${inBasket ? "✅ In Basket" : isRawProtein ? "⚠️ Raw Protein" : "+ Grab"}</span>
-                </button>
-              `;
-            })
-            .join("")}
+    const buildShelfCell = (item) => {
+      const inBasket = state.basket.some((b) => b.id === item.id);
+      return `
+        <button
+          type="button"
+          class="stock-cell ${inBasket ? "in-basket" : ""} ${item.isRawProtein ? "raw-cell" : ""}"
+          data-catalog-id="${item.id}"
+          ${inBasket ? "disabled" : ""}
+          title="${item.name}${item.isRawProtein ? " (Raw Protein — Wash Hands After!)" : ""}"
+        >
+          <span class="stock-emoji">${item.icon}</span>
+          <span class="stock-label">${item.name}</span>
+          ${inBasket ? `<span class="stock-check">✓</span>` : ""}
+        </button>
+      `;
+    };
+
+    const basketSlotsHTML = [0, 1, 2]
+      .map((slotIdx) => {
+        const picked = state.basket[slotIdx];
+        if (!picked) {
+          return `<div class="basket-slot empty"><span>Empty Slot</span></div>`;
+        }
+        return `
+          <div class="basket-slot filled">
+            <span class="basket-slot-icon">${picked.icon}</span>
+            <span class="basket-slot-name">${picked.name}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    stationModalBody.innerHTML = `
+      <div class="ticket-reminder-bar">
+        <div class="reminder-title">📋 Active Ticket: <strong>${recipe.name}</strong></div>
+        ${
+          recipe.customerNote
+            ? `<div class="reminder-swap">⚠️ ${recipe.customerNote}</div>`
+            : `<div class="reminder-hint">Pick the <strong>3 exact ingredients</strong> needed for this dish and place them in your basket!</div>`
+        }
+      </div>
+
+      <div class="visual-kitchen-storage">
+        <!-- WOODEN PANTRY CABINET -->
+        <div class="pantry-cabinet">
+          <div class="cabinet-header">🪵 DRY PANTRY &amp; PRODUCE CRATES</div>
+          <div class="cabinet-grid">
+            ${pantryStock.map(buildShelfCell).join("")}
+          </div>
+        </div>
+
+        <!-- STAINLESS REFRIGERATOR -->
+        <div class="fridge-cabinet">
+          <div class="cabinet-header">❄️ REFRIGERATOR (38°F)</div>
+          <div class="cabinet-grid">
+            ${fridgeStock.map(buildShelfCell).join("")}
+          </div>
+        </div>
+      </div>
+
+      <!-- WOODEN COUNTER & CHEF'S BASKET -->
+      <div class="counter-basket-tray">
+        <div class="basket-header">
+          <span>🧺 <strong>Chef's Basket</strong> (${state.basket.length} / ${recipe.ingredients.length} Selected)</span>
+          <span class="basket-tip">${
+            state.basket.length === recipe.ingredients.length
+              ? "✅ Basket full! Head to the Sink next."
+              : "Tap an item on the shelves to add it to your basket"
+          }</span>
+        </div>
+        <div class="basket-slots-row">
+          ${basketSlotsHTML}
         </div>
       </div>
     `;
 
-    stationModalBody.innerHTML = `
-      <p class="mg-subtitle">Tap each ingredient on your order ticket to add it to your basket.</p>
-      <div class="fridge-layout">
-        ${buildShelfHTML("❄️ Cold Refrigerator (38°F)", fridgeItems, "fridge-shelf")}
-        ${buildShelfHTML("🧺 Dry Pantry Shelf", pantryItems, "pantry-shelf")}
-      </div>
-      <div class="mg-footer-note">
-        ${state.basket.length === recipe.ingredients.length
-          ? "🎉 All ingredients collected! Head to the <strong>Sink</strong> next."
-          : `Basket: ${state.basket.length} / ${recipe.ingredients.length} ingredients`}
-      </div>
-    `;
-
-    stationModalBody.querySelectorAll(".ing-btn").forEach((btn) => {
+    stationModalBody.querySelectorAll(".stock-cell").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const ingId = btn.dataset.ingId;
-        const template = recipe.ingredients.find((i) => i.id === ingId);
-        if (!template || state.basket.some((b) => b.id === ingId)) return;
+        const catalogId = btn.dataset.catalogId;
+        const chosenItem = INGREDIENT_CATALOG[catalogId];
+        if (!chosenItem || state.basket.some((b) => b.id === catalogId)) return;
+
+        // Check if this ingredient is actually part of the active order ticket
+        const matchingSlot = recipe.ingredients.find((req) => req.id === catalogId);
+        if (!matchingSlot) {
+          applySafetyPenalty("WRONG_INGREDIENT");
+          return;
+        }
 
         state.basket.push({
-          ...template,
-          washed: !template.needsWash,
-          chopped: !template.needsChop,
+          ...matchingSlot,
+          washed: !matchingSlot.needsWash,
+          chopped: !matchingSlot.needsChop,
           chopCount: 0,
-          cooked: !template.needsCook,
+          cooked: !matchingSlot.needsCook,
           cooking: false,
           cookProgress: 0
         });
 
-        if (template.id.startsWith("raw_")) {
+        if (matchingSlot.isRawProtein) {
           state.contaminatedHands = true;
-          showToast(`Grabbed ${template.name}! Wash your hands at the Sink before touching produce.`);
+          showToast(`Put ${matchingSlot.name} in basket! Wash your hands at the Sink before touching produce.`);
         } else {
-          showToast(`Added ${template.name} to your basket!`);
+          showToast(`Added ${matchingSlot.name} to your basket!`);
         }
 
         updateHUD();
@@ -281,7 +396,7 @@
           <div class="basin-title">🧼 Handwashing Basin</div>
           <p class="basin-desc">
             ${state.contaminatedHands
-              ? "Your hands touched raw meat/fish! Scrub 3 times with soap and warm water."
+              ? "Your hands touched raw meat/fish/eggs! Scrub 3 times with soap and warm water."
               : "✅ Your hands are clean and sanitary!"}
           </p>
           <button type="button" id="btn-scrub-hands" class="mg-action-btn ${state.contaminatedHands ? "warn" : "done"}">
@@ -369,7 +484,7 @@
         <div class="board-label">SANITARY CUTTING BOARD</div>
         ${
           choppableItems.length === 0
-            ? `<p class="basin-desc" style="margin:18px 0;">Grab produce from the <strong>Fridge &amp; Pantry</strong> first, and rinse it at the <strong>Sink</strong>!</p>`
+            ? `<p class="basin-desc" style="margin:18px 0;">No items in your basket need slicing right now (or gather produce at the Fridge &amp; Pantry first!).</p>`
             : `<div class="chop-list">
                 ${choppableItems
                   .map((item) => {
@@ -599,7 +714,6 @@
                   ${state.basket
                     .map((item) => {
                       const isPlated = Object.values(state.platedZones).some((z) => z && z.id === item.id);
-                      const isReady = item.washed && item.chopped && item.cooked;
                       let badgeText = "+ Plate Item";
                       if (isPlated) badgeText = "✅ On Plate";
                       else if (!item.washed) badgeText = "⚠️ Rinse at Sink";
@@ -712,6 +826,8 @@
           nextBtn.addEventListener("click", () => {
             closeStationModal();
             state.activeRecipe = null;
+            generateTicketBoard();
+            renderRecipePicker();
             recipePickerOverlay.classList.remove("hidden");
             updateHUD();
           });
@@ -848,6 +964,8 @@
   // --- INPUT LISTENERS ---
   changeRecipeBtn.addEventListener("click", () => {
     closeStationModal();
+    generateTicketBoard();
+    renderRecipePicker();
     recipePickerOverlay.classList.remove("hidden");
   });
 
@@ -1346,6 +1464,7 @@
   }
 
   // Initialize
+  generateTicketBoard();
   renderRecipePicker();
   updateHUD();
   requestAnimationFrame(gameLoop);

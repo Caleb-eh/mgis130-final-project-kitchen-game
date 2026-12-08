@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Data Layer (1_data/data.js)
-   Contains kitchen stations, Papa's-style recipes, ingredients, and rules.
+   Contains stations, safety rules, full pantry/fridge catalog, and recipes.
    ========================================================================== */
 
 const KITCHEN_STATIONS = [
@@ -12,7 +12,7 @@ const KITCHEN_STATIONS = [
     y: 35,
     width: 145,
     height: 85,
-    description: "Open the fridge and pantry to gather ingredients into your basket."
+    description: "Open the fridge and pantry to gather the right ingredients into your basket."
   },
   {
     id: "sink",
@@ -42,7 +42,7 @@ const KITCHEN_STATIONS = [
     y: 35,
     width: 140,
     height: 85,
-    description: "Equip oven mitts, cook food to safe temps, and stir so nothing burns!"
+    description: "Equip oven mitts, cook food to safe temps, and watch the heat!"
   },
   {
     id: "safety",
@@ -86,62 +86,134 @@ const SAFETY_RULES = {
   OVERTIME: {
     penalty: 10,
     message: "Ticket Delayed: You went past the recommended order time!"
+  },
+  WRONG_INGREDIENT: {
+    penalty: 5,
+    message: "Order Check: That item isn't on this ticket! Put only the required items in your basket."
   }
 };
 
-const RECIPES = [
+/* Full stocked catalog for the Pantry & Refrigerator shelves */
+const INGREDIENT_CATALOG = {
+  // --- PANTRY ITEMS (Produce crates, grains, bread, dry goods) ---
+  potatoes: { id: "potatoes", name: "Baby Potatoes", icon: "🥔", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true },
+  asparagus: { id: "asparagus", name: "Fresh Asparagus", icon: "🥦", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true },
+  tomatoes: { id: "tomatoes", name: "Vine Tomatoes", icon: "🍅", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
+  jasmine_rice: { id: "jasmine_rice", name: "Jasmine Rice", icon: "🍚", category: "pantry", isRawProtein: false, needsWash: false, needsChop: false, needsCook: true },
+  romaine: { id: "romaine", name: "Romaine Lettuce", icon: "🥬", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
+  lemon: { id: "lemon", name: "Fresh Lemon", icon: "🍋", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
+  avocado: { id: "avocado", name: "Ripe Avocado", icon: "🥑", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
+  brioche_bun: { id: "brioche_bun", name: "Brioche Buns", icon: "🍔", category: "pantry", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
+
+  // --- FRIDGE ITEMS (Raw proteins, dairy, eggs, cold items) ---
+  raw_steak: { id: "raw_steak", name: "Raw Sirloin Steak", icon: "🥩", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  raw_salmon: { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  raw_chicken: { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  raw_beef_patty: { id: "raw_beef_patty", name: "Raw Beef Patty", icon: "🍖", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  raw_bacon: { id: "raw_bacon", name: "Raw Bacon Strips", icon: "🥓", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  garlic_butter: { id: "garlic_butter", name: "Herb Butter", icon: "🧈", category: "fridge", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
+  cheddar_cheese: { id: "cheddar_cheese", name: "Cheddar Cheese", icon: "🧀", category: "fridge", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
+  eggs: { id: "eggs", name: "Farm Eggs", icon: "🥚", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true }
+};
+
+/* Base recipes + possible customer substitutions */
+const BASE_RECIPES = [
   {
     id: "steak_asparagus",
-    name: "Steak & Asparagus",
+    baseName: "Steak & Asparagus",
     difficulty: "Classic",
-    recommendedTime: 120,
-    description: "Seared sirloin steak paired with crisp, garlic-roasted asparagus spears.",
-    ingredients: [
-      { id: "raw_steak", name: "Raw Sirloin Steak", icon: "🥩", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
-      { id: "asparagus", name: "Fresh Asparagus", icon: "🥦", category: "fridge", needsWash: true, needsChop: true, needsCook: true, plateZone: "right" },
-      { id: "garlic_butter", name: "Herb Butter", icon: "🧈", category: "pantry", needsWash: false, needsChop: false, needsCook: false, plateZone: "top" }
+    recommendedTime: 125,
+    description: "Seared sirloin steak paired with crisp, garlic-roasted greens.",
+    baseIngredients: [
+      { catalogId: "raw_steak", plateZone: "left" },
+      { catalogId: "asparagus", plateZone: "right" },
+      { catalogId: "garlic_butter", plateZone: "top" }
     ],
-    steps: [
-      "1. Fridge & Pantry: Collect Steak, Asparagus & Herb Butter",
-      "2. Sink: Wash hands & scrub Asparagus clean",
-      "3. Prep & Stove: Trim Asparagus, wear Oven Mitts & sear Steak",
-      "4. Plating Window: Plate according to the order ticket"
+    substitutions: [
+      {
+        swapOutId: "asparagus",
+        swapInId: "potatoes",
+        newName: "Steak & Potatoes (Customer Swap!)",
+        customerNote: "Customer Request: \"Can I swap the Asparagus for Baby Potatoes instead?\""
+      },
+      {
+        swapOutId: "garlic_butter",
+        swapInId: "tomatoes",
+        newName: "Steak & Asparagus + Tomatoes",
+        customerNote: "Customer Request: \"No Herb Butter please—add fresh Vine Tomatoes on top!\""
+      }
     ]
   },
   {
     id: "salmon_potatoes",
-    name: "Salmon & Potatoes",
+    baseName: "Salmon & Potatoes",
     difficulty: "Medium",
     recommendedTime: 140,
-    description: "Pan-seared Atlantic salmon fillet with golden diced baby potatoes.",
-    ingredients: [
-      { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
-      { id: "potatoes", name: "Baby Potatoes", icon: "🥔", category: "pantry", needsWash: true, needsChop: true, needsCook: true, plateZone: "right" },
-      { id: "lemon", name: "Fresh Lemon", icon: "🍋", category: "fridge", needsWash: true, needsChop: true, needsCook: false, plateZone: "top" }
+    description: "Pan-seared Atlantic salmon fillet with golden diced sides.",
+    baseIngredients: [
+      { catalogId: "raw_salmon", plateZone: "left" },
+      { catalogId: "potatoes", plateZone: "right" },
+      { catalogId: "lemon", plateZone: "top" }
     ],
-    steps: [
-      "1. Fridge & Pantry: Collect Salmon, Potatoes & Lemon",
-      "2. Sink: Wash hands & scrub Potatoes and Lemon",
-      "3. Prep & Stove: Dice Potatoes, slice Lemon & sear Salmon",
-      "4. Plating Window: Plate according to the order ticket"
+    substitutions: [
+      {
+        swapOutId: "potatoes",
+        swapInId: "jasmine_rice",
+        newName: "Salmon & Rice (Customer Swap!)",
+        customerNote: "Customer Request: \"Please swap Baby Potatoes for steamed Jasmine Rice!\""
+      },
+      {
+        swapOutId: "lemon",
+        swapInId: "avocado",
+        newName: "Salmon, Potatoes & Avocado",
+        customerNote: "Customer Request: \"Swap the Lemon garnish for sliced Ripe Avocado!\""
+      }
     ]
   },
   {
     id: "chicken_rice",
-    name: "Grilled Chicken & Rice",
+    baseName: "Grilled Chicken & Rice",
     difficulty: "Starter",
-    recommendedTime: 110,
-    description: "Juicy grilled chicken breast served over fluffy steamed jasmine rice.",
-    ingredients: [
-      { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", category: "fridge", needsWash: false, needsChop: false, needsCook: true, plateZone: "left" },
-      { id: "jasmine_rice", name: "Jasmine Rice", icon: "🍚", category: "pantry", needsWash: false, needsChop: false, needsCook: true, plateZone: "right" },
-      { id: "scallions", name: "Green Scallions", icon: "🥬", category: "fridge", needsWash: true, needsChop: true, needsCook: false, plateZone: "top" }
+    recommendedTime: 115,
+    description: "Juicy grilled chicken breast served over fluffy steamed rice.",
+    baseIngredients: [
+      { catalogId: "raw_chicken", plateZone: "left" },
+      { catalogId: "jasmine_rice", plateZone: "right" },
+      { catalogId: "romaine", plateZone: "top" }
     ],
-    steps: [
-      "1. Fridge & Pantry: Collect Chicken, Rice & Scallions",
-      "2. Sink: Wash hands & rinse Scallions clean",
-      "3. Prep & Stove: Chop Scallions & grill Chicken to 165°F",
-      "4. Plating Window: Plate according to the order ticket"
+    substitutions: [
+      {
+        swapOutId: "jasmine_rice",
+        swapInId: "asparagus",
+        newName: "Chicken & Asparagus (Low-Carb Swap!)",
+        customerNote: "Customer Request: \"No rice today—swap Jasmine Rice for Fresh Asparagus!\""
+      }
+    ]
+  },
+  {
+    id: "cheeseburger",
+    baseName: "Classic Cheeseburger",
+    difficulty: "Classic",
+    recommendedTime: 130,
+    description: "Seared beef patty on a toasted brioche bun with melty cheddar.",
+    baseIngredients: [
+      { catalogId: "raw_beef_patty", plateZone: "left" },
+      { catalogId: "brioche_bun", plateZone: "right" },
+      { catalogId: "cheddar_cheese", plateZone: "top" }
+    ],
+    substitutions: [
+      {
+        swapOutId: "cheddar_cheese",
+        swapInId: "avocado",
+        newName: "Avocado Burger (Dairy-Free Swap!)",
+        customerNote: "Customer Request: \"No Cheddar Cheese—top it with Ripe Avocado instead!\""
+      },
+      {
+        swapOutId: "cheddar_cheese",
+        swapInId: "tomatoes",
+        newName: "Tomato Burger (No Cheese!)",
+        customerNote: "Customer Request: \"Hold the cheese and give me fresh Vine Tomatoes!\""
+      }
     ]
   }
 ];
