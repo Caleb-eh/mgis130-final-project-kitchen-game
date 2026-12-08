@@ -371,6 +371,177 @@ body {
   text-align: center;
 }
 
+/* --- FRIDGE & SINK MINIGAME STYLES --- */
+.mg-subtitle {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.fridge-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.shelf-box {
+  border-radius: 12px;
+  padding: 12px;
+  border: 2px solid #cbd5e1;
+}
+
+.fridge-shelf {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.pantry-shelf {
+  background: #fefce8;
+  border-color: #fde047;
+}
+
+.shelf-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: var(--text-main);
+}
+
+.shelf-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ing-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text-main);
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.ing-btn:hover:not(:disabled) {
+  border-color: var(--accent-blue);
+  transform: translateY(-1px);
+}
+
+.ing-btn.collected {
+  background: #dcfce7;
+  border-color: var(--accent-green);
+  color: #166534;
+  cursor: default;
+}
+
+.ing-icon {
+  font-size: 1.4rem;
+}
+
+.ing-name {
+  flex: 1;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.ing-tag {
+  font-size: 0.74rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.mg-footer-note {
+  margin-top: 14px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.sink-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.sink-basin {
+  background: #f0f9ff;
+  border: 2px solid #7dd3fc;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.basin-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.basin-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.mg-action-btn {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mg-action-btn.warn {
+  background: var(--accent-amber);
+  color: #ffffff;
+}
+
+.mg-action-btn.done {
+  background: var(--accent-green);
+  color: #ffffff;
+}
+
+.wash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wash-item-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #38bdf8;
+  background: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.wash-item-btn.washed {
+  background: #dcfce7;
+  border-color: var(--accent-green);
+  color: #166534;
+  cursor: default;
+}
+
 .toast {
   position: absolute;
   top: 12px;

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
-   Step 1: Papa's-style Recipe Selector + Custom Top-Down Station Visuals
+   Includes Papa's-style Recipe Selector, Top-Down Kitchen, Fridge & Sink Minigames
    ========================================================================== */
 
 (function () {
@@ -62,6 +62,7 @@
   // --- INPUT TRACKING ---
   const keys = { up: false, down: false, left: false, right: false };
   let toastTimeout = null;
+  let handScrubCount = 0;
 
   function formatSeconds(totalSec) {
     const abs = Math.floor(Math.abs(totalSec));
@@ -77,6 +78,15 @@
     toastTimeout = setTimeout(() => {
       toastEl.classList.add("hidden");
     }, durationMs);
+  }
+
+  // --- HELPER: APPLY SAFETY PENALTY ---
+  function applySafetyPenalty(ruleKey) {
+    const rule = SAFETY_RULES[ruleKey];
+    if (!rule) return;
+    state.safetyScore = Math.max(0, state.safetyScore - rule.penalty);
+    showToast(`-${rule.penalty}% ${rule.message}`, 3600);
+    updateHUD();
   }
 
   // --- RENDER RECIPE PICKER CARDS ---
@@ -175,6 +185,152 @@
     }
   }
 
+  // --- MINIGAME 1: FRIDGE & PANTRY ---
+  function renderFridgeMinigame() {
+    const recipe = state.activeRecipe;
+    const fridgeItems = recipe.ingredients.filter((i) => i.category === "fridge");
+    const pantryItems = recipe.ingredients.filter((i) => i.category === "pantry");
+
+    const buildShelfHTML = (title, items, shelfClass) => `
+      <div class="shelf-box ${shelfClass}">
+        <div class="shelf-title">${title}</div>
+        <div class="shelf-items">
+          ${items
+            .map((item) => {
+              const inBasket = state.basket.some((b) => b.id === item.id);
+              const isRawProtein = item.id.startsWith("raw_");
+              return `
+                <button type="button" class="ing-btn ${inBasket ? "collected" : ""}" data-ing-id="${item.id}" ${inBasket ? "disabled" : ""}>
+                  <span class="ing-icon">${item.icon}</span>
+                  <span class="ing-name">${item.name}</span>
+                  <span class="ing-tag">${inBasket ? "✅ In Basket" : isRawProtein ? "⚠️ Raw Protein" : "+ Grab"}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+
+    stationModalBody.innerHTML = `
+      <p class="mg-subtitle">Tap each ingredient on your order ticket to add it to your basket.</p>
+      <div class="fridge-layout">
+        ${buildShelfHTML("❄️ Cold Refrigerator (38°F)", fridgeItems, "fridge-shelf")}
+        ${buildShelfHTML("🧺 Dry Pantry Shelf", pantryItems, "pantry-shelf")}
+      </div>
+      <div class="mg-footer-note">
+        ${state.basket.length === recipe.ingredients.length
+          ? "🎉 All ingredients collected! Head to the <strong>Sink</strong> next."
+          : `Basket: ${state.basket.length} / ${recipe.ingredients.length} ingredients`}
+      </div>
+    `;
+
+    stationModalBody.querySelectorAll(".ing-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ingId = btn.dataset.ingId;
+        const template = recipe.ingredients.find((i) => i.id === ingId);
+        if (!template || state.basket.some((b) => b.id === ingId)) return;
+
+        // Add ingredient to basket with fresh prep/cook status flags
+        state.basket.push({
+          ...template,
+          washed: !template.needsWash,
+          chopped: !template.needsChop,
+          cooked: !template.needsCook
+        });
+
+        if (template.id.startsWith("raw_")) {
+          state.contaminatedHands = true;
+          showToast(`Grabbed ${template.name}! Wash your hands at the Sink before touching produce.`);
+        } else {
+          showToast(`Added ${template.name} to your basket!`);
+        }
+
+        updateHUD();
+        renderFridgeMinigame();
+      });
+    });
+  }
+
+  // --- MINIGAME 2: HAND & DISH SINK ---
+  function renderSinkMinigame() {
+    const washableItems = state.basket.filter((item) => item.needsWash);
+
+    stationModalBody.innerHTML = `
+      <p class="mg-subtitle">Keep hands sanitized and rinse fresh produce before prepping!</p>
+      <div class="sink-grid">
+        <div class="sink-basin">
+          <div class="basin-title">🧼 Handwashing Basin</div>
+          <p class="basin-desc">
+            ${state.contaminatedHands
+              ? "Your hands touched raw meat/fish! Scrub 3 times with soap and warm water."
+              : "✅ Your hands are clean and sanitary!"}
+          </p>
+          <button type="button" id="btn-scrub-hands" class="mg-action-btn ${state.contaminatedHands ? "warn" : "done"}">
+            ${state.contaminatedHands ? `🫧 Scrub Hands (${handScrubCount}/3)` : "✨ Hands Clean"}
+          </button>
+        </div>
+
+        <div class="sink-basin">
+          <div class="basin-title">💧 Produce Rinse Basin</div>
+          ${
+            washableItems.length === 0
+              ? `<p class="basin-desc">No produce in your basket needs washing right now.</p>`
+              : `<div class="wash-list">
+                  ${washableItems
+                    .map(
+                      (item) => `
+                    <button type="button" class="wash-item-btn ${item.washed ? "washed" : ""}" data-wash-id="${item.id}" ${item.washed ? "disabled" : ""}>
+                      <span>${item.icon} ${item.name}</span>
+                      <span>${item.washed ? "✅ Rinsed Clean" : "💦 Tap to Rinse"}</span>
+                    </button>
+                  `
+                    )
+                    .join("")}
+                </div>`
+          }
+        </div>
+      </div>
+    `;
+
+    const scrubBtn = document.getElementById("btn-scrub-hands");
+    if (scrubBtn) {
+      scrubBtn.addEventListener("click", () => {
+        if (!state.contaminatedHands) {
+          showToast("Your hands are already clean!");
+          return;
+        }
+        handScrubCount += 1;
+        if (handScrubCount >= 3) {
+          state.contaminatedHands = false;
+          handScrubCount = 0;
+          showToast("🧼 Hands scrubbed for 20 seconds! Clean and safe.");
+        }
+        updateHUD();
+        renderSinkMinigame();
+      });
+    }
+
+    stationModalBody.querySelectorAll(".wash-item-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.washId;
+        const item = state.basket.find((b) => b.id === id);
+        if (!item || item.washed) return;
+
+        // Safety check: washing produce while hands still have raw poultry/meat germs!
+        if (state.contaminatedHands) {
+          applySafetyPenalty("NO_HANDWASH");
+          return;
+        }
+
+        item.washed = true;
+        showToast(`💧 Rinsed ${item.name} clean under cold running water!`);
+        updateHUD();
+        renderSinkMinigame();
+      });
+    });
+  }
+
   // --- COLLISION DETECTION ---
   function circleRectCollides(cx, cy, radius, rect) {
     const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.width));
@@ -254,13 +410,18 @@
           </p>
         `;
       }
+    } else if (station.id === "fridge") {
+      renderFridgeMinigame();
+    } else if (station.id === "sink") {
+      handScrubCount = 0;
+      renderSinkMinigame();
     } else {
-      // Placeholder frame ready for Step 2's 5 interactive minigames
+      // Placeholder frame ready for Prep, Stove, and Plating minigames next
       stationModalBody.innerHTML = `
         <p style="font-size:1rem; font-weight:700; margin-bottom:8px;">${station.name} Ready</p>
         <p style="color:#475569; font-size:0.9rem; margin-bottom:14px;">${station.description}</p>
         <p style="background:#f1f5f9; padding:10px; border-radius:8px; font-size:0.85rem; color:#334155;">
-          Step 1 Station View active! In Step 2, this screen becomes the interactive <strong>${station.name}</strong> minigame.
+          Coming next: interactive <strong>${station.name}</strong> minigame!
         </p>
       `;
     }
@@ -473,11 +634,9 @@
   }
 
   function drawFridgeVisual(st) {
-    // Double-door stainless steel refrigerator + wooden pantry shelf
     const fridgeW = st.width * 0.62;
     const pantryW = st.width - fridgeW - 4;
 
-    // Fridge body
     ctx.fillStyle = "#e2e8f0";
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 2.5;
@@ -486,7 +645,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Center door seam & handles
     const midX = st.x + fridgeW / 2;
     ctx.beginPath();
     ctx.moveTo(midX, st.y + 4);
@@ -497,7 +655,6 @@
     ctx.fillRect(midX - 7, st.y + 24, 3, 28);
     ctx.fillRect(midX + 4, st.y + 24, 3, 28);
 
-    // Pantry cabinet next to fridge
     const px = st.x + fridgeW + 4;
     ctx.fillStyle = "#d97706";
     ctx.strokeStyle = "#78350f";
@@ -506,14 +663,12 @@
     ctx.fill();
     ctx.stroke();
 
-    // Pantry shelves & jars
     ctx.fillStyle = "#fef3c7";
     ctx.fillRect(px + 6, st.y + 18, pantryW - 12, 16);
     ctx.fillRect(px + 6, st.y + 48, pantryW - 12, 16);
   }
 
   function drawSinkVisual(st) {
-    // Stainless steel counter
     ctx.fillStyle = "#cbd5e1";
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 2.5;
@@ -522,7 +677,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Two sink basins
     const basinW = (st.width - 24) / 2;
     const basinH = st.height - 24;
     [st.x + 8, st.x + 16 + basinW].forEach((bx, idx) => {
@@ -534,14 +688,12 @@
       ctx.fill();
       ctx.stroke();
 
-      // Drain
       ctx.fillStyle = "#1e293b";
       ctx.beginPath();
       ctx.arc(bx + basinW / 2, st.y + 14 + basinH / 2, 4, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Chrome faucet & soap dispenser
     ctx.fillStyle = "#475569";
     ctx.fillRect(st.x + st.width / 2 - 4, st.y + 4, 8, 18);
     ctx.fillStyle = "#22c55e";
@@ -551,7 +703,6 @@
   }
 
   function drawPrepVisual(st) {
-    // Butcher-block wood counter
     ctx.fillStyle = "#eab308";
     ctx.strokeStyle = "#854d0e";
     ctx.lineWidth = 2.5;
@@ -560,7 +711,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // White sanitary cutting board
     const boardX = st.x + 18;
     const boardY = st.y + 14;
     const boardW = st.width - 56;
@@ -573,7 +723,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Chef knife resting beside board
     const knifeX = st.x + st.width - 24;
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(knifeX - 3, st.y + 16, 6, 16);
@@ -587,7 +736,6 @@
   }
 
   function drawStoveVisual(st) {
-    // Dark commercial range top
     ctx.fillStyle = "#334155";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 2.5;
@@ -596,7 +744,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // 4 burners
     const cols = [st.x + 38, st.x + st.width - 38];
     const rows = [st.y + 24, st.y + st.height - 24];
     rows.forEach((by, rIdx) => {
@@ -607,7 +754,6 @@
         ctx.arc(bx, by, 13, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Skillet on front-left burner
         if (rIdx === 1 && cIdx === 0) {
           ctx.fillStyle = "#1e293b";
           ctx.beginPath();
@@ -618,13 +764,11 @@
       });
     });
 
-    // Oven mitts hanging on front edge
     ctx.fillStyle = "#ef4444";
     ctx.beginPath();
     ctx.roundRect(st.x + st.width - 28, st.y + st.height - 14, 14, 18, 4);
     ctx.fill();
 
-    // Animated fire visual if stove caught fire!
     if (state.stoveOnFire) {
       const flicker = Math.sin(state.animTime * 16) * 4;
       ctx.fillStyle = "#f97316";
@@ -640,7 +784,6 @@
   }
 
   function drawSafetyVisual(st) {
-    // High-visibility red/amber safety station
     ctx.fillStyle = "#fee2e2";
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 3;
@@ -649,11 +792,9 @@
     ctx.fill();
     ctx.stroke();
 
-    // Diagonal hazard stripe bar at bottom
     ctx.fillStyle = "#dc2626";
     ctx.fillRect(st.x + 6, st.y + st.height - 14, st.width - 12, 8);
 
-    // Fire extinguisher cylinder (unless currently carried by chef)
     if (!state.hasExtinguisher) {
       const ex = st.x + st.width / 2;
       const ey = st.y + 38;
@@ -669,7 +810,6 @@
   }
 
   function drawPlatingVisual(st) {
-    // Warm pass-through service counter with heat lamp glow
     ctx.fillStyle = "#dcfce7";
     ctx.strokeStyle = "#15803d";
     ctx.lineWidth = 2.5;
@@ -678,7 +818,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Two ceramic serving plates
     [st.x + 50, st.x + st.width - 50].forEach((px) => {
       const py = st.y + st.height / 2;
       ctx.fillStyle = "#ffffff";
@@ -729,13 +868,11 @@
       ctx.stroke();
     }
 
-    // Shadow
     ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
     ctx.beginPath();
     ctx.ellipse(x, y + radius - 2, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Chef coat
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 3;
@@ -744,14 +881,12 @@
     ctx.fill();
     ctx.stroke();
 
-    // Chef hat
     ctx.fillStyle = "#f8fafc";
     ctx.beginPath();
     ctx.arc(x, y - 2, radius * 0.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Show fire extinguisher if carried
     if (state.hasExtinguisher) {
       ctx.font = "20px sans-serif";
       ctx.textAlign = "center";
