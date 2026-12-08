@@ -1,7 +1,8 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
    Complete Gameplay Loop: Dynamic Tickets, Stocked Pantry/Fridge, Interactive
-   Drag-to-Clean Sink, Prep Counter, Stove & Oven, Fire Safety, and Plating.
+   Drag-to-Clean Sink, Interactive Prep Counter, Stove & Oven, Safety Station,
+   and Plating Window.
    ========================================================================== */
 
 (function () {
@@ -59,7 +60,7 @@
     clawGripActive: false,
     handInjured: false,
     activePrepItemId: null,
-    knifePos: 15,
+    knifePos: 16,
     knifeDir: 1,
     nearbyStation: null,
     activeMinigame: null,
@@ -130,7 +131,7 @@
     const steps = [
       `1. Ticket Items: ${ingNames}`,
       `2. Sink: Turn tap on, scrub hands & produce clean, turn tap off`,
-      `3. Prep & Stove: Claw Grip to chop, Oven Mitts to cook to 165°F+`,
+      `3. Prep & Stove: Claw Grip to chop on lines, Oven Mitts to cook to 165°F+`,
       `4. Plating Window: Plate all 3 items & ring bell`
     ];
 
@@ -207,7 +208,7 @@
     state.clawGripActive = false;
     state.handInjured = false;
     state.activePrepItemId = null;
-    state.knifePos = 15;
+    state.knifePos = 16;
     state.knifeDir = 1;
     state.targetPoint = null;
     state.chef.x = 400;
@@ -428,7 +429,6 @@
   function renderSinkMinigame() {
     const washableItems = state.basket.filter((item) => item.needsWash);
 
-    // Ensure activeSinkTarget points to a valid item
     if (state.activeSinkTarget !== "hands") {
       const targetExists = washableItems.some((item) => item.id === state.activeSinkTarget);
       if (!targetExists) {
@@ -449,7 +449,6 @@
     const dirtOpacity = Math.max(0, (100 - currentProgress) / 100);
     const soapOpacity = state.tapOn && !isTargetClean ? Math.min(0.95, currentProgress / 65) : 0;
 
-    // Step-by-step guidance banner text
     let bannerMessage = "";
     let bannerClass = "info";
     if (!state.tapOn && (state.contaminatedHands || washableItems.some((i) => !i.washed))) {
@@ -470,17 +469,12 @@
       bannerClass = "done";
     }
 
-    // Build custom hands SVG with visible germ/grime spots that fade as scrubbed
     const handsVisualHTML = `
       <svg viewBox="0 0 180 120" class="sink-hands-svg">
-        <!-- Left & Right Chef Hands -->
         <g stroke="#7c4a2d" stroke-width="2.5" stroke-linejoin="round">
-          <!-- Left Hand -->
           <path d="M34 96 L34 62 C34 57 41 57 41 62 L41 72 L43 44 C43 39 50 39 50 44 L50 68 L52 38 C52 33 59 33 59 38 L59 68 L61 43 C61 38 68 38 68 43 L68 72 L70 50 C70 45 77 45 77 50 L77 86 C77 98 66 106 54 106 C42 106 34 99 34 96 Z" fill="#f4c29f"/>
-          <!-- Right Hand -->
           <path d="M146 96 L146 62 C146 57 139 57 139 62 L139 72 L137 44 C137 39 130 39 130 44 L130 68 L128 38 C128 33 121 33 121 38 L121 68 L119 43 C119 38 112 38 112 43 L112 72 L110 50 C110 45 103 45 103 50 L103 86 C103 98 114 106 126 106 C138 106 146 99 146 96 Z" fill="#eab38f"/>
         </g>
-        <!-- Visible Grime & Raw-Meat Germs (fade out as handCleanProgress increases) -->
         <g style="opacity: ${dirtOpacity.toFixed(2)};">
           <circle cx="52" cy="76" r="6" fill="#991b1b" opacity="0.75"/>
           <circle cx="64" cy="88" r="5" fill="#78350f" opacity="0.8"/>
@@ -491,7 +485,6 @@
           <circle cx="131" cy="55" r="4" fill="#b91c1c" opacity="0.75"/>
           <circle cx="118" cy="62" r="4.5" fill="#78350f" opacity="0.7"/>
         </g>
-        <!-- Soap Suds Bubbles (appear while scrubbing under running water) -->
         <g style="opacity: ${soapOpacity.toFixed(2)};" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.5">
           <circle cx="56" cy="72" r="7"/>
           <circle cx="68" cy="80" r="5"/>
@@ -504,7 +497,6 @@
       </svg>
     `;
 
-    // Build vegetable visual with visible soil/dirt spots that fade as scrubbed
     const foodVisualHTML = activeFood
       ? `
       <div class="sink-food-wrapper">
@@ -531,9 +523,7 @@
         ${bannerMessage}
       </div>
 
-      <!-- INTERACTIVE STAINLESS STEEL SINK -->
       <div class="interactive-sink-unit">
-        <!-- Backsplash & Faucet Controls -->
         <div class="sink-backsplash">
           <div class="soap-dispenser" title="Antibacterial Kitchen Soap">
             <div class="soap-pump"></div>
@@ -550,11 +540,185 @@
             >
               <span class="lever-handle"></span>
               <span class="lever-text">${state.tapOn ? "🚰 TAP: ON (Turn Off)" : "🚰 TAP: OFF (Turn On)"}</span>
+            </button>
+          </div>
+
+          <div class="water-meter-pill ${state.tapOn ? "flowing" : ""}">
+            ${state.tapOn ? "💧 Water Flowing" : "🛑 Water Off"}
+          </div>
+        </div>
+
+        <div id="sink-basin-arena" class="sink-basin-arena ${state.tapOn ? "water-active" : ""}">
+          <div class="water-stream ${state.tapOn ? "flowing" : ""}"></div>
+          <div class="sink-drain"></div>
+
+          <div
+            id="draggable-wash-target"
+            class="draggable-wash-target ${isTargetClean ? "sparkling" : ""}"
+            style="left: 50%; top: 58%;"
+          >
+            ${activeFood ? foodVisualHTML : handsVisualHTML}
+            <div class="drag-hint-tag">
+              ${
+                isTargetClean
+                  ? `✨ ${activeFood ? activeFood.name : "Hands"} — 100% Clean!`
+                  : `↔ Drag ${activeFood ? activeFood.name : "Hands"} under water (${currentProgress}%)`
+              }
+            </div>
+          </div>
+
+          <div class="sink-clean-meter">
+            <div class="sink-clean-fill" style="width: ${currentProgress}%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sink-tray-bar">
+        <button
+          type="button"
+          class="sink-select-btn ${state.activeSinkTarget === "hands" ? "selected" : ""} ${state.contaminatedHands ? "dirty-item" : "clean-item"}"
+          data-sink-target="hands"
+        >
+          <span>👐 Chef Hands</span>
+          <span class="sink-pill-badge">${state.contaminatedHands ? "⚠️ Dirty" : "✅ Clean"}</span>
+        </button>
+
+        ${washableItems
+          .map(
+            (item) => `
+          <button
+            type="button"
+            class="sink-select-btn ${state.activeSinkTarget === item.id ? "selected" : ""} ${item.washed ? "clean-item" : "dirty-item"}"
+            data-sink-target="${item.id}"
+          >
+            <span>${item.icon} ${item.name}</span>
+            <span class="sink-pill-badge">${item.washed ? "✅ Clean" : "🟤 Dirt"}</span>
+          </button>
+        `
+          )
+          .join("")}
+      </div>
+    `;
+
+    const tapBtn = document.getElementById("btn-toggle-tap");
+    if (tapBtn) {
+      tapBtn.addEventListener("click", () => {
+        state.tapOn = !state.tapOn;
+        if (!state.tapOn) {
+          state.tapWasteTimer = 0;
+          showToast("🚰 Tap turned OFF. No water wasted!");
+        } else {
+          showToast("💧 Water is ON! Drag your hands or produce through the stream.");
+        }
+        renderSinkMinigame();
+      });
+    }
+
+    stationModalBody.querySelectorAll(".sink-select-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosenTarget = btn.dataset.sinkTarget;
+        if (chosenTarget !== "hands" && state.contaminatedHands) {
+          applySafetyPenalty("NO_HANDWASH");
+          state.activeSinkTarget = "hands";
+          renderSinkMinigame();
+          return;
+        }
+        state.activeSinkTarget = chosenTarget;
+        renderSinkMinigame();
+      });
+    });
+
+    const basinArena = document.getElementById("sink-basin-arena");
+    const dragItemEl = document.getElementById("draggable-wash-target");
+    if (basinArena && dragItemEl) {
+      let isDragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      const onPointerDown = (e) => {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        dragItemEl.setPointerCapture(e.pointerId);
+      };
+
+      const onPointerMove = (e) => {
+        if (!isDragging) return;
+        const rect = basinArena.getBoundingClientRect();
+        const relX = Math.max(18, Math.min(82, ((e.clientX - rect.left) / rect.width) * 100));
+        const relY = Math.max(32, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
+        dragItemEl.style.left = `${relX}%`;
+        dragItemEl.style.top = `${relY}%`;
+
+        const moveDist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        const underStream = relX >= 32 && relX <= 68;
+        if (!state.tapOn) {
+          return;
+        }
+
+        if (underStream && moveDist > 1) {
+          const scrubGain = moveDist * 0.42;
+          if (state.activeSinkTarget === "hands" && state.contaminatedHands) {
+            state.handCleanProgress = Math.min(100, state.handCleanProgress + scrubGain);
+            if (state.handCleanProgress >= 100) {
+              state.contaminatedHands = false;
+              showToast("🧼 Hands scrubbed 100% clean! Now wash any dirty produce or turn off the tap.");
+              updateHUD();
+              renderSinkMinigame();
+              return;
+            }
+          } else if (activeFood && !activeFood.washed) {
+            activeFood.washProgress = Math.min(100, (activeFood.washProgress || 0) + scrubGain);
+            if (activeFood.washProgress >= 100) {
+              activeFood.washed = true;
+              showToast(`💧 ${activeFood.name} is completely clean! Turn off the tap when finished.`);
+              updateHUD();
+              renderSinkMinigame();
+              return;
+            }
+          }
+
+          const pctNow = activeFood
+            ? Math.round(activeFood.washProgress || 0)
+            : Math.round(state.handCleanProgress);
+          const fillEl = basinArena.querySelector(".sink-clean-fill");
+          const hintEl = dragItemEl.querySelector(".drag-hint-tag");
+          const dirtSvg = dragItemEl.querySelector(".dirt-overlay-svg") || dragItemEl.querySelector("g");
+          if (fillEl) fillEl.style.width = `${pctNow}%`;
+          if (hintEl) {
+            hintEl.textContent = `↔ Drag ${activeFood ? activeFood.name : "Hands"} under water (${pctNow}%)`;
+          }
+          if (dirtSvg) {
+            dirtSvg.style.opacity = Math.max(0, (100 - pctNow) / 100).toFixed(2);
+          }
+        }
+      };
+
+      const onPointerUp = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (dragItemEl.hasPointerCapture(e.pointerId)) {
+          dragItemEl.releasePointerCapture(e.pointerId);
+        }
+        if (!state.tapOn && (state.contaminatedHands || (activeFood && !activeFood.washed))) {
+          showToast("🚰 Turn ON the tap lever first so water flows!");
+        }
+      };
+
+      dragItemEl.addEventListener("pointerdown", onPointerDown);
+      dragItemEl.addEventListener("pointermove", onPointerMove);
+      dragItemEl.addEventListener("pointerup", onPointerUp);
+      dragItemEl.addEventListener("pointercancel", onPointerUp);
+    }
+  }
+
   // --- MINIGAME 3: PREP COUNTER (GLIDING KNIFE, GUIDELINES, CLAW GRIP & BAND-AID) ---
   function renderPrepMinigame() {
     const choppableItems = state.basket.filter((item) => item.needsChop);
 
-    // Pick an active ingredient to display on the cutting board
     if (
       !state.activePrepItemId ||
       !choppableItems.some((item) => item.id === state.activePrepItemId)
@@ -564,13 +728,13 @@
     }
 
     const activeItem = choppableItems.find((i) => i.id === state.activePrepItemId) || null;
-    const guidePercents = [34, 52, 70]; // Three vertical cut guidelines across the ingredient
-    const cutsDone = activeItem && Array.isArray(activeItem.chopCutsDone)
-      ? activeItem.chopCutsDone
-      : [false, false, false];
+    const guidePercents = [34, 52, 70];
+    const cutsDone =
+      activeItem && Array.isArray(activeItem.chopCutsDone)
+        ? activeItem.chopCutsDone
+        : [false, false, false];
     const completedCutsCount = cutsDone.filter(Boolean).length;
 
-    // Guide banner status
     let prepBannerClass = "unsafe";
     let prepBannerMsg = "Toggle the Claw Grip ON to curl your fingers safely back before chopping!";
     if (state.handInjured) {
@@ -590,12 +754,10 @@
       prepBannerMsg = "✊ Claw Grip ON! Click/Tap the Cutting Board when the gliding knife lines up with a dashed guideline!";
     }
 
-    // Hand graphic: Flat/Exposed over cut zone vs. Safe Claw Grip curled back vs. Injured Nick
     const handGraphicSVG = state.handInjured
       ? `
         <svg viewBox="0 0 120 95" class="prep-hand-svg injured">
           <path d="M18 68 C18 48 34 42 54 44 L86 46 C93 46 93 55 86 55 L64 55 L92 58 C99 58 99 67 92 67 L64 66 L88 70 C94 71 93 79 86 78 L58 75 C42 82 18 80 18 68 Z" fill="#f4c29f" stroke="#7c4a2d" stroke-width="2.5"/>
-          <!-- Red Nick & Ouch Sparks -->
           <path d="M78 45 L86 54 M86 45 L78 54" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
           <circle cx="82" cy="50" r="8" fill="rgba(220, 38, 38, 0.28)"/>
           <text x="60" y="26" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">OUCH! NICKED!</text>
@@ -603,7 +765,6 @@
       `
       : state.clawGripActive
       ? `
-        <!-- SAFE CLAW GRIP: Knuckles forward, fingertips curled safely tucked under -->
         <svg viewBox="0 0 120 95" class="prep-hand-svg safe-claw">
           <path d="M12 58 C12 40 28 34 46 36 C56 37 62 44 62 54 C62 63 55 68 48 67 C43 66 42 58 46 54 C40 54 38 66 43 72 C34 76 12 72 12 58 Z" fill="#f4c29f" stroke="#15803d" stroke-width="2.8"/>
           <path d="M47 42 C53 44 55 52 51 58" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round"/>
@@ -612,7 +773,6 @@
         </svg>
       `
       : `
-        <!-- UNSAFE FLAT HAND: Fingers stretched straight across the cutting lines! -->
         <svg viewBox="0 0 120 95" class="prep-hand-svg unsafe-flat">
           <path d="M12 64 C12 46 28 40 48 42 L98 43 C105 43 105 51 98 51 L62 51 L104 54 C111 54 111 62 104 62 L62 61 L100 65 C106 66 105 74 98 73 L56 70 C40 78 12 76 12 64 Z" fill="#f4c29f" stroke="#dc2626" stroke-width="2.6"/>
           <rect x="14" y="74" width="84" height="16" rx="8" fill="#dc2626"/>
@@ -625,7 +785,6 @@
         ${prepBannerMsg}
       </div>
 
-      <!-- CLAW GRIP CONTROL BAR -->
       <div class="claw-banner ${state.clawGripActive ? "safe" : "unsafe"}">
         <div class="claw-info">
           <strong>${state.clawGripActive ? "✊ Claw Grip Active (Fingers Curled Back)" : "🖐️ Flat Hand Position (Danger Zone!)"}</strong>
@@ -641,7 +800,6 @@
         </button>
       </div>
 
-      <!-- INTERACTIVE CUTTING BOARD ARENA -->
       <div id="cutting-board-arena" class="cutting-board-arena">
         <div class="board-label">SANITARY WOOD CUTTING BOARD — CLICK / TAP TO CHOP ON THE LINES</div>
 
@@ -650,12 +808,10 @@
             ? `<p class="basin-desc" style="margin:36px 0;">No ingredients to slice yet. Visit the <strong>Fridge &amp; Pantry</strong> first!</p>`
             : `
               <div class="board-stage">
-                <!-- Ingredient Graphic -->
                 <div class="board-food-target">
                   ${INGREDIENT_ART[activeItem.id] || `<span style="font-size:3.5rem;">${activeItem.icon}</span>`}
                 </div>
 
-                <!-- 3 Vertical Cut Guidelines -->
                 ${guidePercents
                   .map(
                     (pct, idx) => `
@@ -669,12 +825,10 @@
                   )
                   .join("")}
 
-                <!-- Hand Graphic (Covers food when flat; pulls back into Claw Grip when safe) -->
                 <div class="board-hand-layer ${state.clawGripActive ? "claw-pos" : "exposed-pos"}">
                   ${handGraphicSVG}
                 </div>
 
-                <!-- Gliding Chef's Knife -->
                 ${
                   !activeItem.chopped && !state.handInjured
                     ? `
@@ -708,7 +862,6 @@
         }
       </div>
 
-      <!-- INGREDIENT SELECTOR TABS (IF MULTIPLE PRODUCE ITEMS IN BASKET) -->
       ${
         choppableItems.length > 0
           ? `
@@ -733,7 +886,6 @@
       }
     `;
 
-    // Toggle Claw Grip
     const clawBtn = document.getElementById("btn-toggle-claw");
     if (clawBtn) {
       clawBtn.addEventListener("click", (e) => {
@@ -744,7 +896,6 @@
       });
     }
 
-    // Switch between basket produce items
     stationModalBody.querySelectorAll("[data-prep-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.activePrepItemId = btn.dataset.prepId;
@@ -752,7 +903,6 @@
       });
     });
 
-    // Discard / Waste ingredient so player can re-fetch from Pantry & re-wash
     const discardBtn = document.getElementById("btn-discard-prep-item");
     if (discardBtn && activeItem) {
       discardBtn.addEventListener("click", (e) => {
@@ -765,7 +915,6 @@
       });
     }
 
-    // Click / Tap on Cutting Board to Chop at Current Knife Position
     const boardArena = document.getElementById("cutting-board-arena");
     if (boardArena && activeItem && !activeItem.chopped) {
       boardArena.addEventListener("pointerdown", (e) => {
@@ -784,7 +933,6 @@
           return;
         }
 
-        // Check if Claw Grip is active!
         if (!state.clawGripActive) {
           state.handInjured = true;
           applySafetyPenalty("KNIFE_NICK");
@@ -792,14 +940,12 @@
           return;
         }
 
-        // Visual downward chop animation on the knife
         const knifeEl = document.getElementById("gliding-knife");
         if (knifeEl) {
           knifeEl.classList.add("chopping");
           setTimeout(() => knifeEl.classList.remove("chopping"), 120);
         }
 
-        // Find the nearest un-cut guideline within tolerance (+/- 6.5%)
         let matchedLineIdx = -1;
         let bestDist = 999;
         guidePercents.forEach((linePct, idx) => {
@@ -823,7 +969,6 @@
           }
           renderPrepMinigame();
         } else {
-          // Missed the guideline: counts as an uneven/improper cut (-5%), player can keep it or discard!
           const nextOpenIdx = activeItem.chopCutsDone.findIndex((done) => !done);
           if (nextOpenIdx !== -1) {
             activeItem.chopCutsDone[nextOpenIdx] = true;
@@ -1231,14 +1376,13 @@
             🔥 THE STOVE IS ON FIRE!
           </p>
           <p style="color:#475569; font-size:0.9rem;">
-            You cannot cook right now! Exit this screen, run to the <strong>Fire Safety Station</strong> in the bottom-left corner, grab the <strong>Fire Extinguisher</strong>, and come back!
+            You cannot cook right now! Exit this screen, run to the <strong>Safety Station</strong> in the bottom-left corner, grab the <strong>Fire Extinguisher</strong>, and come back!
           </p>
         `;
       }
     } else if (station.id === "fridge") {
       renderFridgeMinigame();
     } else if (station.id === "sink") {
-      // Automatically focus hands if dirty, otherwise focus first unwashed vegetable
       if (state.contaminatedHands) {
         state.activeSinkTarget = "hands";
       } else {
@@ -1393,7 +1537,6 @@
       state.overtimeSeconds += dt;
     }
 
-    // Penalize -5% every 10 seconds if the player walked away with the sink tap still running
     if (state.tapOn && state.activeMinigame !== "sink") {
       state.tapWasteTimer += dt;
       if (state.tapWasteTimer >= 10) {
@@ -1402,7 +1545,6 @@
       }
     }
 
-    // Real-time cooking progression (even if player walks away from the stove!)
     if (!state.stoveOnFire) {
       let anyCooking = false;
       for (const item of state.basket) {
@@ -1431,7 +1573,6 @@
       }
     }
 
-    // Smoothly glide the chef's knife back and forth across the Prep Counter cutting board
     if (state.activeMinigame === "prep" && !state.handInjured) {
       state.knifePos += state.knifeDir * 52 * dt;
       if (state.knifePos >= 84) {
@@ -1601,7 +1742,6 @@
     ctx.arc(st.x + 22, st.y + 8, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated water splash indicator if player left the tap running!
     if (state.tapOn) {
       const pulse = Math.sin(state.animTime * 14) * 3;
       ctx.fillStyle = "rgba(14, 165, 233, 0.75)";
@@ -1709,7 +1849,6 @@
     ctx.fillStyle = "#dc2626";
     ctx.fillRect(st.x + 6, st.y + st.height - 14, st.width - 12, 8);
 
-    // First-Aid Cross Box on the right half of the Safety Station
     const faX = st.x + st.width * 0.72;
     const faY = st.y + 38;
     ctx.fillStyle = "#ffffff";
