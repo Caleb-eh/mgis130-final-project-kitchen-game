@@ -2,7 +2,7 @@
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
    Complete Gameplay Loop: Dynamic Tickets, Stocked Pantry/Fridge, Interactive
    Drag-to-Clean Sink, Interactive Prep Counter, 4-Burner Stove & Utensils,
-   Safety Station, and Plating Window.
+   Safety Station, and Drag-to-Match Plating Window.
    ========================================================================== */
 
 (function () {
@@ -38,6 +38,42 @@
   const stationModalBody = document.getElementById("station-modal-body");
   const closeStationBtn = document.getElementById("btn-close-station");
 
+  // --- PLATING TARGET LAYOUT TEMPLATES ---
+  const PLATING_LAYOUTS = [
+    {
+      name: "Classic Bistro",
+      zones: {
+        top: { x: 50, y: 27 },
+        left: { x: 33, y: 65 },
+        right: { x: 67, y: 65 }
+      }
+    },
+    {
+      name: "Diagonal Chef's Arc",
+      zones: {
+        top: { x: 70, y: 31 },
+        left: { x: 31, y: 45 },
+        right: { x: 58, y: 72 }
+      }
+    },
+    {
+      name: "Stacked Tower",
+      zones: {
+        top: { x: 50, y: 25 },
+        left: { x: 50, y: 50 },
+        right: { x: 50, y: 75 }
+      }
+    },
+    {
+      name: "Crescent Trio",
+      zones: {
+        top: { x: 30, y: 31 },
+        left: { x: 67, y: 45 },
+        right: { x: 42, y: 72 }
+      }
+    }
+  ];
+
   // --- GAME STATE ---
   const state = {
     ticketBoard: [],
@@ -48,7 +84,9 @@
     timeRemaining: 0,
     overtimeSeconds: 0,
     basket: [],
-    platedZones: { top: null, left: null, right: null },
+    platedItems: [],
+    platingTargets: {},
+    platingLayoutName: "Classic Bistro",
     hasExtinguisher: false,
     wearingOvenMitts: false,
     stoveOnFire: false,
@@ -125,13 +163,18 @@
       ? baseRecipe.substitutions[Math.floor(Math.random() * baseRecipe.substitutions.length)]
       : null;
 
+    const chosenLayout = PLATING_LAYOUTS[Math.floor(Math.random() * PLATING_LAYOUTS.length)];
+
     const ingredients = baseRecipe.baseIngredients.map((slot) => {
       const finalCatalogId =
         chosenSub && slot.catalogId === chosenSub.swapOutId ? chosenSub.swapInId : slot.catalogId;
       const itemData = INGREDIENT_CATALOG[finalCatalogId];
+      const coords = chosenLayout.zones[slot.plateZone] || { x: 50, y: 50 };
       return {
         ...itemData,
-        plateZone: slot.plateZone
+        plateZone: slot.plateZone,
+        targetX: coords.x,
+        targetY: coords.y
       };
     });
 
@@ -140,7 +183,7 @@
       `1. Ticket Items: ${ingNames}`,
       `2. Sink: Turn tap on, scrub hands & produce clean, turn tap off`,
       `3. Prep & Stove: Claw Grip to chop; Mitts to move pots/pans; Spatula/Spoon to cook`,
-      `4. Plating Window: Plate all 3 items & ring bell`
+      `4. Plating Window: Drag items onto plate to match the "${chosenLayout.name}" diagram`
     ];
 
     return {
@@ -150,6 +193,7 @@
       recommendedTime: baseRecipe.recommendedTime,
       description: baseRecipe.description,
       customerNote: chosenSub ? chosenSub.customerNote : null,
+      platingLayoutName: chosenLayout.name,
       ingredients,
       steps
     };
@@ -204,7 +248,12 @@
     state.timeRemaining = ticket.recommendedTime;
     state.overtimeSeconds = 0;
     state.basket = [];
-    state.platedZones = { top: null, left: null, right: null };
+    state.platedItems = [];
+    state.platingTargets = {};
+    ticket.ingredients.forEach((ing) => {
+      state.platingTargets[ing.id] = { x: ing.targetX, y: ing.targetY };
+    });
+    state.platingLayoutName = ticket.platingLayoutName || "Classic Bistro";
     state.hasExtinguisher = false;
     state.wearingOvenMitts = false;
     state.stoveOnFire = false;
@@ -1386,110 +1435,293 @@
     });
   }
 
-  // --- MINIGAME 5: PLATING WINDOW & ORDER SCORECARD ---
+  // --- MINIGAME 5: DRAG-AND-DROP PLATING WINDOW & ORDER SCORECARD ---
+  function computePlatingAccuracy() {
+    const recipe = state.activeRecipe;
+    if (!recipe || state.platedItems.length < recipe.ingredients.length) return 0;
+
+    let totalItemScore = 0;
+    recipe.ingredients.forEach((req) => {
+      const placed = state.platedItems.find((p) => p.id === req.id);
+      if (!placed) return;
+      const dist = Math.hypot(placed.x - req.targetX, placed.y - req.targetY);
+      // Within 6% distance = 100%, gently scales down up to 42% distance
+      const itemAccuracy = Math.max(40, Math.min(100, Math.round(100 - Math.max(0, dist - 5) * 1.75)));
+      totalItemScore += itemAccuracy;
+    });
+
+    return Math.round(totalItemScore / recipe.ingredients.length);
+  }
+
   function renderPlatingMinigame() {
     const recipe = state.activeRecipe;
-    const allZonesFilled =
-      Boolean(state.platedZones.top) &&
-      Boolean(state.platedZones.left) &&
-      Boolean(state.platedZones.right);
+    const allItemsPlated = state.platedItems.length === recipe.ingredients.length;
+    const currentAccuracy = computePlatingAccuracy();
 
-    const renderZoneSlot = (zoneKey, zoneLabel) => {
-      const targetItem = recipe.ingredients.find((i) => i.plateZone === zoneKey);
-      const platedItem = state.platedZones[zoneKey];
-      return `
-        <div class="plate-zone ${platedItem ? "filled" : ""}">
-          <span class="zone-tag">${zoneLabel}</span>
-          <span class="zone-icon">${platedItem ? platedItem.icon : targetItem ? targetItem.icon : "🍽️"}</span>
-          <span class="zone-name">${platedItem ? `✅ ${platedItem.name}` : `Target: ${targetItem ? targetItem.name : ""}`}</span>
-        </div>
-      `;
-    };
+    let guideBannerMsg = `Drag each prepared item from your basket onto the ceramic plate to match the "${state.platingLayoutName}" guide!`;
+    let guideBannerClass = "active";
+    if (allItemsPlated) {
+      guideBannerMsg = `✨ Presentation Match: ${currentAccuracy}%! Drag any item on the plate to adjust its position, or ring the bell to serve!`;
+      guideBannerClass = "done";
+    }
+
+    const referencePiecesHTML = recipe.ingredients
+      .map((req) => {
+        const artSVG = INGREDIENT_ART[req.id] || `<span style="font-size:1.4rem;">${req.icon}</span>`;
+        return `
+          <div
+            class="ref-plate-piece"
+            style="left: ${req.targetX}%; top: ${req.targetY}%;"
+            title="${req.name}"
+          >
+            <div class="ref-piece-art">${artSVG}</div>
+            <span class="ref-piece-label">${req.name.split(" ").pop()}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    const plateGhostSpotsHTML = recipe.ingredients
+      .map((req) => {
+        const alreadyPlaced = state.platedItems.find((p) => p.id === req.id);
+        const isAligned =
+          alreadyPlaced && Math.hypot(alreadyPlaced.x - req.targetX, alreadyPlaced.y - req.targetY) <= 12;
+        return `
+          <div
+            class="plate-target-ring ${isAligned ? "aligned" : ""}"
+            style="left: ${req.targetX}%; top: ${req.targetY}%;"
+          >
+            <span>${req.icon}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    const placedItemsHTML = state.platedItems
+      .map((placed) => {
+        const req = recipe.ingredients.find((r) => r.id === placed.id);
+        const dist = req ? Math.hypot(placed.x - req.targetX, placed.y - req.targetY) : 99;
+        const isSpotOn = dist <= 12;
+        const artSVG = INGREDIENT_ART[placed.id] || `<span style="font-size:2rem;">${placed.icon}</span>`;
+        return `
+          <div
+            class="plated-draggable-food ${isSpotOn ? "spot-on" : ""}"
+            data-plated-id="${placed.id}"
+            style="left: ${placed.x}%; top: ${placed.y}%;"
+            title="Drag to reposition ${placed.name}"
+          >
+            <div class="plated-art-box">${artSVG}</div>
+            <span class="plated-food-tag">${isSpotOn ? "✓ " : ""}${placed.name}</span>
+          </div>
+        `;
+      })
+      .join("");
 
     stationModalBody.innerHTML = `
-      <p class="mg-subtitle">Tap each prepared ingredient in your basket to arrange it on the plate just like the order diagram!</p>
+      <div class="sink-guide-banner ${guideBannerClass}">
+        ${guideBannerMsg}
+      </div>
 
-      <div class="plating-arena">
-        <div class="ceramic-plate">
-          <div class="plate-row-top">
-            ${renderZoneSlot("top", "TOP GARNISH")}
+      <div class="plating-drag-workspace">
+        <div class="reference-card">
+          <div class="ref-card-header">
+            <span>📋 ORDER DIAGRAM</span>
+            <span class="ref-style-pill">${state.platingLayoutName}</span>
           </div>
-          <div class="plate-row-bottom">
-            ${renderZoneSlot("left", "LEFT MAIN")}
-            ${renderZoneSlot("right", "RIGHT SIDE")}
+          <div class="mini-ref-plate">
+            <div class="mini-plate-rim"></div>
+            ${referencePiecesHTML}
+          </div>
+          <div class="ref-legend">
+            ${recipe.ingredients
+              .map((req) => `<span class="ref-legend-chip">${req.icon} ${req.name}</span>`)
+              .join("")}
           </div>
         </div>
 
-        <div class="basket-tray">
-          <div class="shelf-title">🧺 Your Basket</div>
-          ${
-            state.basket.length === 0
-              ? `<p class="basin-desc">Your basket is empty! Visit the Fridge, Sink, Prep, and Stove first.</p>`
-              : `<div class="shelf-items">
-                  ${state.basket
-                    .map((item) => {
-                      const isPlated = Object.values(state.platedZones).some((z) => z && z.id === item.id);
-                      let badgeText = "+ Plate Item";
-                      if (isPlated) badgeText = "✅ On Plate";
-                      else if (!item.washed) badgeText = "⚠️ Rinse at Sink";
-                      else if (!item.chopped) badgeText = "⚠️ Chop at Prep";
-                      else if (!item.cooked) badgeText = "⚠️ Cook at Stove";
-
-                      return `
-                        <button type="button" class="ing-btn ${isPlated ? "collected" : ""}" data-plate-id="${item.id}" ${isPlated ? "disabled" : ""}>
-                          <span class="ing-icon">${item.icon}</span>
-                          <span class="ing-name">${item.name}</span>
-                          <span class="ing-tag">${badgeText}</span>
-                        </button>
-                      `;
-                    })
-                    .join("")}
-                </div>`
-          }
+        <div class="main-plate-stage">
+          <div id="live-ceramic-plate" class="live-ceramic-plate">
+            <div class="live-plate-inner-rim"></div>
+            ${plateGhostSpotsHTML}
+            ${placedItemsHTML}
+            ${
+              state.platedItems.length === 0
+                ? `<div class="plate-empty-watermark">DRAG FOOD HERE TO MATCH DIAGRAM</div>`
+                : ""
+            }
+          </div>
+          <div class="plate-accuracy-bar">
+            <span>Plating Alignment: <strong>${allItemsPlated ? `${currentAccuracy}%` : `${state.platedItems.length} / ${recipe.ingredients.length} Plated`}</strong></span>
+            <span style="font-size:0.75rem; color:#64748b;">Tip: Drag items on the plate anytime to adjust!</span>
+          </div>
         </div>
       </div>
 
-      <div style="margin-top: 14px;">
-        <button type="button" id="btn-serve-order" class="mg-action-btn ${allZonesFilled ? "done" : "warn"}" style="width:100%; font-size:1rem;">
-          ${allZonesFilled ? "🛎️ Ring Bell & Serve Order!" : "Plate All 3 Ingredients to Serve"}
+      <div class="plating-basket-dock">
+        <div class="shelf-title" style="margin-bottom:6px;">🧺 Chef's Basket — Drag Prepared Ingredients onto the Plate</div>
+        ${
+          state.basket.length === 0
+            ? `<p class="basin-desc">Your basket is empty! Visit the Fridge, Sink, Prep, and Stove first.</p>`
+            : `<div class="plating-dock-items">
+                ${state.basket
+                  .map((item) => {
+                    const isPlated = state.platedItems.some((p) => p.id === item.id);
+                    const isReady = item.washed && item.chopped && item.cooked;
+                    let statusBadge = "✋ Drag to Plate";
+                    if (isPlated) statusBadge = "✅ On Plate";
+                    else if (!item.washed) statusBadge = "⚠️ Rinse at Sink";
+                    else if (!item.chopped) statusBadge = "⚠️ Chop at Prep";
+                    else if (!item.cooked) statusBadge = "⚠️ Cook at Stove";
+
+                    const artSVG = INGREDIENT_ART[item.id] || `<span style="font-size:1.6rem;">${item.icon}</span>`;
+
+                    return `
+                      <div
+                        class="dock-food-card ${isPlated ? "plated" : ""} ${!isReady ? "not-ready" : ""}"
+                        data-dock-item-id="${item.id}"
+                      >
+                        <div class="dock-art-wrap">${artSVG}</div>
+                        <div class="dock-food-info">
+                          <strong>${item.name}</strong>
+                          <span class="dock-food-status">${statusBadge}</span>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+        }
+      </div>
+
+      <div style="margin-top: 10px;">
+        <button type="button" id="btn-serve-order" class="mg-action-btn ${allItemsPlated ? "done" : "warn"}" style="width:100%; font-size:1rem;">
+          ${allItemsPlated ? `🛎️ Ring Bell & Serve Order! (${currentAccuracy}% Presentation)` : "Drag All 3 Prepared Ingredients onto the Plate to Serve"}
         </button>
       </div>
     `;
 
-    stationModalBody.querySelectorAll(".ing-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.plateId;
+    const plateEl = document.getElementById("live-ceramic-plate");
+
+    // Helper: start a pointer-driven drag ghost from either the basket dock OR an item already on the plate
+    function startFoodDrag(e, item, isRepositioning) {
+      e.preventDefault();
+      if (!plateEl) return;
+
+      if (state.contaminatedHands) {
+        applySafetyPenalty("NO_HANDWASH");
+        return;
+      }
+      if (!item.washed) {
+        applySafetyPenalty("UNWASHED_PRODUCE");
+        return;
+      }
+      if (!item.chopped) {
+        showToast(`Chop ${item.name} at the Prep Counter before plating!`);
+        return;
+      }
+      if (!item.cooked) {
+        showToast(`Cook ${item.name} at the Stove before plating!`);
+        return;
+      }
+
+      const ghost = document.createElement("div");
+      ghost.className = "plating-drag-ghost";
+      ghost.innerHTML = INGREDIENT_ART[item.id] || `<span>${item.icon}</span>`;
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      document.body.appendChild(ghost);
+
+      const moveGhost = (moveEvt) => {
+        ghost.style.left = `${moveEvt.clientX}px`;
+        ghost.style.top = `${moveEvt.clientY}px`;
+      };
+
+      const endGhost = (upEvt) => {
+        window.removeEventListener("pointermove", moveGhost);
+        window.removeEventListener("pointerup", endGhost);
+        window.removeEventListener("pointercancel", endGhost);
+        ghost.remove();
+
+        const rect = plateEl.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const plateRadius = rect.width / 2;
+        const distFromPlateCenter = Math.hypot(upEvt.clientX - centerX, upEvt.clientY - centerY);
+
+        if (distFromPlateCenter <= plateRadius * 1.05) {
+          let pctX = ((upEvt.clientX - rect.left) / rect.width) * 100;
+          let pctY = ((upEvt.clientY - rect.top) / rect.height) * 100;
+
+          // Keep item neatly inside the ceramic plate rim
+          const dx = pctX - 50;
+          const dy = pctY - 50;
+          const radial = Math.hypot(dx, dy);
+          if (radial > 33) {
+            pctX = 50 + (dx / radial) * 33;
+            pctY = 50 + (dy / radial) * 33;
+          }
+
+          // Gentle magnetic snap if dropped very close to its target spot
+          const targetCoords = state.platingTargets[item.id];
+          if (targetCoords && Math.hypot(pctX - targetCoords.x, pctY - targetCoords.y) <= 7.5) {
+            pctX = targetCoords.x;
+            pctY = targetCoords.y;
+          }
+
+          const existingIdx = state.platedItems.findIndex((p) => p.id === item.id);
+          if (existingIdx !== -1) {
+            state.platedItems[existingIdx].x = pctX;
+            state.platedItems[existingIdx].y = pctY;
+          } else {
+            state.platedItems.push({ id: item.id, name: item.name, icon: item.icon, x: pctX, y: pctY });
+          }
+
+          if (targetCoords && Math.hypot(pctX - targetCoords.x, pctY - targetCoords.y) <= 10) {
+            showToast(`🎯 Spot-on placement for ${item.name}!`);
+          } else if (!isRepositioning) {
+            showToast(`🍽️ Placed ${item.name} on the plate! Drag it again if you want to fine-tune.`);
+          }
+          renderPlatingMinigame();
+        } else if (!isRepositioning) {
+          showToast(`Drop ${item.name} onto the white ceramic plate!`);
+        }
+      };
+
+      window.addEventListener("pointermove", moveGhost);
+      window.addEventListener("pointerup", endGhost);
+      window.addEventListener("pointercancel", endGhost);
+    }
+
+    // Bind dragging from the basket dock
+    stationModalBody.querySelectorAll(".dock-food-card").forEach((card) => {
+      card.addEventListener("pointerdown", (e) => {
+        const id = card.dataset.dockItemId;
         const item = state.basket.find((b) => b.id === id);
         if (!item) return;
+        const alreadyPlated = state.platedItems.some((p) => p.id === id);
+        if (alreadyPlated) {
+          showToast(`${item.name} is already on the plate—drag it directly on the plate to adjust!`);
+          return;
+        }
+        startFoodDrag(e, item, false);
+      });
+    });
 
-        if (state.contaminatedHands) {
-          applySafetyPenalty("NO_HANDWASH");
-          return;
-        }
-        if (!item.washed) {
-          applySafetyPenalty("UNWASHED_PRODUCE");
-          return;
-        }
-        if (!item.chopped) {
-          showToast(`Chop ${item.name} at the Prep Counter before plating!`);
-          return;
-        }
-        if (!item.cooked) {
-          showToast(`Cook ${item.name} at the Stove before plating!`);
-          return;
-        }
-
-        state.platedZones[item.plateZone] = item;
-        showToast(`🍽️ Plated ${item.name} in the ${item.plateZone.toUpperCase()} zone!`);
-        renderPlatingMinigame();
+    // Bind dragging on already-placed items on the plate so player can adjust alignment
+    stationModalBody.querySelectorAll(".plated-draggable-food").forEach((foodEl) => {
+      foodEl.addEventListener("pointerdown", (e) => {
+        const id = foodEl.dataset.platedId;
+        const item = state.basket.find((b) => b.id === id);
+        if (!item) return;
+        startFoodDrag(e, item, true);
       });
     });
 
     const serveBtn = document.getElementById("btn-serve-order");
     if (serveBtn) {
       serveBtn.addEventListener("click", () => {
-        if (!allZonesFilled) {
-          showToast("Place all 3 prepared ingredients onto the plate first!");
+        if (!allItemsPlated) {
+          showToast("Drag all 3 prepared ingredients onto the plate first!");
           return;
         }
         if (state.stoveOnFire) {
@@ -1503,6 +1735,17 @@
         if (state.burners.some((b) => b.on)) {
           showToast("🔥 Turn OFF all stove burners before serving the order!");
           return;
+        }
+
+        const presentationScore = computePlatingAccuracy();
+        let presentationNotice = "";
+        if (presentationScore < 70) {
+          applySafetyPenalty(null, "Messy Plating: Arrange food closer to the order diagram!");
+          presentationNotice = `<p style="color:#b45309; font-weight:700; margin-top:6px;">🍽️ Presentation was off-target (${presentationScore}% Match, -10%)</p>`;
+        } else if (presentationScore >= 92 && state.safetyScore < 100) {
+          state.safetyScore = Math.min(100, state.safetyScore + 5);
+          updateHUD();
+          presentationNotice = `<p style="color:#15803d; font-weight:700; margin-top:6px;">✨ Picture-Perfect Plating Bonus (+5% Safety & Quality!)</p>`;
         }
 
         let overtimeNotice = "";
@@ -1530,12 +1773,17 @@
                 <strong>${score}%</strong>
               </div>
               <div class="stat-pill">
+                <span>PLATING MATCH</span>
+                <strong>${presentationScore}%</strong>
+              </div>
+              <div class="stat-pill">
                 <span>TIME STATUS</span>
                 <strong>${state.overtimeSeconds > 0 ? `+${formatSeconds(state.overtimeSeconds)} Over` : `${formatSeconds(state.timeRemaining)} Left`}</strong>
               </div>
             </div>
 
             <div class="grade-banner">${grade}</div>
+            ${presentationNotice}
             ${overtimeNotice}
 
             <button type="button" id="btn-next-ticket" class="start-ticket-btn" style="margin-top:14px; font-size:1rem; padding:12px;">
