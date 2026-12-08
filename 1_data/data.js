@@ -77,7 +77,7 @@ const SAFETY_RULES = {
   },
   NO_OVEN_MITTS: {
     penalty: 10,
-    message: "Ouch! Put on Oven Mitts inside the Stove station before handling hot pans!"
+    message: "Ouch! Put on Oven Mitts before placing or removing hot pots and pans!"
   },
   STOVE_FIRE: {
     penalty: 25,
@@ -94,6 +94,14 @@ const SAFETY_RULES = {
   WATER_LEFT_ON: {
     penalty: 5,
     message: "Water Waste Alert: You left the sink tap running! Return to the sink and turn it off!"
+  },
+  BURNER_LEFT_ON: {
+    penalty: 5,
+    message: "Fire Hazard: A stove burner was left ON without cooking food! Turn off unused burners!"
+  },
+  WRONG_UTENSIL: {
+    penalty: 5,
+    message: "Utensil Check: Use the Spatula to flip meats and the Spoon to stir veggies or rice!"
   },
   KNIFE_NICK: {
     penalty: 15,
@@ -128,24 +136,24 @@ const INGREDIENT_ART = {
 /* Full stocked catalog for the Pantry & Refrigerator shelves */
 const INGREDIENT_CATALOG = {
   // --- PANTRY ITEMS (Produce crates, grains, bread, dry goods) ---
-  potatoes: { id: "potatoes", name: "Baby Potatoes", icon: "🥔", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true },
-  asparagus: { id: "asparagus", name: "Fresh Asparagus", icon: "🥦", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true },
+  potatoes: { id: "potatoes", name: "Baby Potatoes", icon: "🥔", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true, cookStyle: "stir", cookware: "pot" },
+  asparagus: { id: "asparagus", name: "Fresh Asparagus", icon: "🥦", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: true, cookStyle: "stir", cookware: "pot" },
   tomatoes: { id: "tomatoes", name: "Vine Tomatoes", icon: "🍅", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
-  jasmine_rice: { id: "jasmine_rice", name: "Jasmine Rice", icon: "🍚", category: "pantry", isRawProtein: false, needsWash: false, needsChop: false, needsCook: true },
+  jasmine_rice: { id: "jasmine_rice", name: "Jasmine Rice", icon: "🍚", category: "pantry", isRawProtein: false, needsWash: false, needsChop: false, needsCook: true, cookStyle: "stir", cookware: "pot" },
   romaine: { id: "romaine", name: "Romaine Lettuce", icon: "🥬", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
   lemon: { id: "lemon", name: "Fresh Lemon", icon: "🍋", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
   avocado: { id: "avocado", name: "Ripe Avocado", icon: "🥑", category: "pantry", isRawProtein: false, needsWash: true, needsChop: true, needsCook: false },
   brioche_bun: { id: "brioche_bun", name: "Brioche Buns", icon: "🍔", category: "pantry", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
 
   // --- FRIDGE ITEMS (Raw proteins, dairy, eggs, cold items) ---
-  raw_steak: { id: "raw_steak", name: "Raw Sirloin Steak", icon: "🥩", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
-  raw_salmon: { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
-  raw_chicken: { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
-  raw_beef_patty: { id: "raw_beef_patty", name: "Raw Beef Patty", icon: "🍖", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
-  raw_bacon: { id: "raw_bacon", name: "Raw Bacon Strips", icon: "🥓", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true },
+  raw_steak: { id: "raw_steak", name: "Raw Sirloin Steak", icon: "🥩", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" },
+  raw_salmon: { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" },
+  raw_chicken: { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" },
+  raw_beef_patty: { id: "raw_beef_patty", name: "Raw Beef Patty", icon: "🍖", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" },
+  raw_bacon: { id: "raw_bacon", name: "Raw Bacon Strips", icon: "🥓", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" },
   garlic_butter: { id: "garlic_butter", name: "Herb Butter", icon: "🧈", category: "fridge", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
   cheddar_cheese: { id: "cheddar_cheese", name: "Cheddar Cheese", icon: "🧀", category: "fridge", isRawProtein: false, needsWash: false, needsChop: false, needsCook: false },
-  eggs: { id: "eggs", name: "Farm Eggs", icon: "🥚", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true }
+  eggs: { id: "eggs", name: "Farm Eggs", icon: "🥚", category: "fridge", isRawProtein: true, needsWash: false, needsChop: false, needsCook: true, cookStyle: "flip", cookware: "pan" }
 };
 
 /* Base recipes + possible customer substitutions */
