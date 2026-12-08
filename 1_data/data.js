@@ -22,7 +22,7 @@ const KITCHEN_STATIONS = [
     y: 35,
     width: 145,
     height: 85,
-    description: "Scrub hands and rinse vegetables until dirt and germs are gone."
+    description: "Turn on the tap, scrub hands clean, rinse vegetables, and turn off the water!"
   },
   {
     id: "prep",
@@ -90,6 +90,10 @@ const SAFETY_RULES = {
   WRONG_INGREDIENT: {
     penalty: 5,
     message: "Order Check: That item isn't on this ticket! Put only the required items in your basket."
+  },
+  WATER_LEFT_ON: {
+    penalty: 5,
+    message: "Water Waste Alert: You left the sink tap running! Return to the sink and turn it off!"
   }
 };
 

@@ -747,7 +747,303 @@ body {
   height: 32px;
 }
 
-/* --- SHARED MINIGAME BUTTONS & SINK --- */
+/* --- INTERACTIVE DRAG-TO-CLEAN SINK MINIGAME --- */
+.sink-guide-banner {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  border: 2px solid transparent;
+}
+
+.sink-guide-banner.warn {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.sink-guide-banner.active {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.sink-guide-banner.done {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.interactive-sink-unit {
+  background: #94a3b8;
+  border: 3px solid #334155;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+}
+
+.sink-backsplash {
+  background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+  border-bottom: 3px solid #475569;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.soap-dispenser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.soap-pump {
+  width: 14px;
+  height: 8px;
+  background: #334155;
+  border-radius: 4px 4px 0 0;
+}
+
+.soap-bottle {
+  background: #38bdf8;
+  color: #ffffff;
+  border: 2px solid #0369a1;
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.faucet-assembly {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.faucet-spout {
+  width: 24px;
+  height: 16px;
+  background: linear-gradient(90deg, #e2e8f0, #64748b);
+  border: 2px solid #334155;
+  border-radius: 8px 8px 2px 2px;
+}
+
+.tap-lever-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #1e293b;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.2s ease;
+}
+
+.tap-lever-btn.off {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.tap-lever-btn.on {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #bae6fd;
+  box-shadow: 0 0 12px rgba(2, 132, 199, 0.65);
+}
+
+.clean-meter-card {
+  background: #1e293b;
+  color: #ffffff;
+  padding: 5px 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+}
+
+.clean-meter-label {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+}
+
+.clean-meter-val {
+  font-size: 0.92rem;
+  color: #38bdf8;
+}
+
+.stainless-basin-arena {
+  position: relative;
+  width: 100%;
+  height: 215px;
+  background: radial-gradient(circle at 50% 45%, #e2e8f0 0%, #cbd5e1 65%, #94a3b8 100%);
+  box-shadow: inset 0 10px 24px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.stainless-basin-arena:active {
+  cursor: grabbing;
+}
+
+.water-stream {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(186, 230, 253, 0.75),
+    rgba(56, 189, 248, 0.9),
+    rgba(186, 230, 253, 0.75)
+  );
+  transition: height 0.2s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.water-stream.active {
+  height: 170px;
+  animation: waterFlowPulse 0.45s infinite alternate;
+}
+
+@keyframes waterFlowPulse {
+  from {
+    width: 30px;
+    opacity: 0.85;
+  }
+  to {
+    width: 38px;
+    opacity: 1;
+  }
+}
+
+.water-ripples {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.75);
+  background: rgba(125, 211, 252, 0.35);
+}
+
+.sink-drain {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 16px;
+  border-radius: 50%;
+  background: #334155;
+  border: 3px solid #64748b;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sink-draggable-actor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sink-hands-svg {
+  width: 155px;
+  height: 105px;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.25));
+}
+
+.sink-food-wrapper {
+  position: relative;
+  width: 120px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dirt-overlay-svg,
+.suds-overlay-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.drag-cue-pill {
+  background: rgba(15, 23, 42, 0.82);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-top: -4px;
+  white-space: nowrap;
+}
+
+.sink-tray-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.sink-select-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.sink-select-btn.selected {
+  border-color: var(--accent-blue);
+  background: #eff6ff;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.2);
+}
+
+.sink-select-btn.clean-item .sink-pill-badge {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.sink-select-btn.dirty-item .sink-pill-badge {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.sink-pill-badge {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+/* --- SHARED MINIGAME BUTTONS --- */
 .mg-subtitle {
   font-size: 0.9rem;
   color: var(--text-muted);
@@ -806,29 +1102,6 @@ body {
   background: #f1f5f9;
 }
 
-.sink-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-
-.sink-basin {
-  background: #f0f9ff;
-  border: 2px solid #7dd3fc;
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.basin-title {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #0369a1;
-}
-
 .basin-desc {
   font-size: 0.84rem;
   color: var(--text-muted);
@@ -852,32 +1125,6 @@ body {
 .mg-action-btn.done {
   background: var(--accent-green);
   color: #ffffff;
-}
-
-.wash-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.wash-item-btn {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 2px solid #38bdf8;
-  background: #ffffff;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.wash-item-btn.washed {
-  background: #dcfce7;
-  border-color: var(--accent-green);
-  color: #166534;
-  cursor: default;
 }
 
 /* --- PREP COUNTER STYLES --- */
