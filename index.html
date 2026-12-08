@@ -4,33 +4,2220 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kitchen Safety &amp; Culinary Simulator</title>
-  <link rel="stylesheet" href="3_style/style.css" />
+  <style>
+    /* ==========================================================================
+       Kitchen Safety & Culinary Simulator - Full-Viewport Illustrated UI
+       ========================================================================== */
+    :root {
+      --bg-warm: #e6d5b8;
+      --panel-bg: #fffdf9;
+      --panel-border: #8c6d46;
+      --text-main: #2d241c;
+      --text-muted: #6b5b4b;
+      --accent-blue: #2563eb;
+      --accent-green: #16a34a;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --radius-md: 14px;
+      --shadow-soft: 0 8px 24px rgba(45, 36, 28, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at center, #3b3127 0%, #231d17 100%);
+      color: var(--text-main);
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px;
+    }
+
+    #game-shell {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      max-height: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* --- SLEEK GAME-STYLE TOP HUD --- */
+    #top-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      background: #e5d2b5;
+      border: 3px solid #7c5c38;
+      border-radius: 16px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .ticket-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .active-ticket-card {
+      position: relative;
+      background: #fffcf5;
+      border: 2px solid #8c6d46;
+      border-radius: 10px;
+      width: 164px;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(45, 36, 28, 0.16);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .active-ticket-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .ticket-color-cap {
+      height: 10px;
+      background: #dc2626;
+      border-bottom: 1.5px solid #8c6d46;
+    }
+
+    .ticket-card-body {
+      padding: 4px 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1px;
+    }
+
+    .ticket-mini-badge {
+      font-size: 0.62rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #78350f;
+    }
+
+    .ticket-dish-visual {
+      font-size: 1.35rem;
+      line-height: 1.15;
+    }
+
+    #recipe-title {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 146px;
+    }
+
+    .ticket-page-curl {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 12px;
+      height: 12px;
+      background: linear-gradient(135deg, #e5d2b5 50%, #c8b08e 50%);
+      border-top-left-radius: 4px;
+    }
+
+    .compact-checklist {
+      flex: 1;
+      background: rgba(255, 252, 245, 0.92);
+      border: 2px solid #b59770;
+      border-radius: 12px;
+      padding: 5px 12px;
+      min-width: 0;
+    }
+
+    .step-list {
+      list-style: none;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .step-item {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-item.active {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .step-item.swap-alert {
+      color: #92400e;
+      background: #fef3c7;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 800;
+    }
+
+    .recipe-book-btn {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      background: #fffcf5;
+      border: 2.5px solid #7c5c38;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+      transition: transform 0.12s ease;
+    }
+
+    .recipe-book-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .book-rings {
+      position: absolute;
+      top: -5px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .book-rings span {
+      width: 4px;
+      height: 9px;
+      background: #5c4023;
+      border-radius: 2px;
+    }
+
+    .book-emoji {
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+
+    .hud-gauges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .gauge-pill {
+      display: flex;
+      align-items: center;
+      background: #fffcf5;
+      border: 2.5px solid #7c5c38;
+      border-radius: 999px;
+      padding: 3px 8px 3px 4px;
+      gap: 6px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .gauge-icon-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      border: 2px solid #7c5c38;
+    }
+
+    .timer-icon {
+      background: #e0f2fe;
+    }
+
+    .star-icon {
+      background: #fef08a;
+    }
+
+    .gauge-bar-wrap {
+      position: relative;
+      width: 84px;
+      height: 20px;
+      background: #e2d5c1;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid #9c7c54;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .gauge-fill.green {
+      background: #65a30d;
+    }
+
+    .gauge-fill.blue {
+      background: #2563eb;
+    }
+
+    .gauge-overlay-text {
+      position: relative;
+      z-index: 2;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #1e293b;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gauge-overlay-text.overtime {
+      color: #dc2626;
+    }
+
+    /* --- FULL-SIZE VIEWPORT & CANVAS --- */
+    #viewport-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #f3e8d2;
+      border-radius: 18px;
+      border: 4px solid #7c5c38;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #kitchen-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* --- FLOATING BOTTOM DOCK & CONTROLS --- */
+    .floating-dock {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .dock-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 252, 245, 0.94);
+      border: 2px solid #7c5c38;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-dot.clean {
+      background: var(--accent-green);
+    }
+
+    .status-dot.dirty {
+      background: var(--accent-red);
+    }
+
+    .dock-slot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 2px solid #7c5c38;
+      background: rgba(255, 252, 245, 0.94);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .dock-slot.active {
+      border-color: var(--accent-blue);
+      background: #eff6ff;
+    }
+
+    .slot-icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .slot-name {
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .floating-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 8;
+    }
+
+    .dpad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .dpad-mid {
+      display: flex;
+      gap: 3px;
+    }
+
+    .pad-btn {
+      width: 32px;
+      height: 32px;
+      border: 2px solid #7c5c38;
+      border-radius: 8px;
+      background: rgba(255, 252, 245, 0.92);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+
+    .pad-btn:active {
+      background: #e5d2b5;
+    }
+
+    .action-btn {
+      height: 46px;
+      padding: 0 16px;
+      border: 2px solid #1e3a8a;
+      border-radius: 12px;
+      background: var(--accent-blue);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .action-btn:active {
+      background: #1d4ed8;
+    }
+
+    /* --- OVERLAYS (RECIPE PICKER & STATION MINIGAMES) --- */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(35, 29, 23, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .picker-panel {
+      background: #fffbeb;
+      border: 3px solid #d97706;
+      border-radius: 18px;
+      padding: 20px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 100%;
+      overflow-y: auto;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .picker-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .picker-kicker {
+      display: inline-block;
+      background: #d97706;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .picker-header h2 {
+      font-size: 1.45rem;
+      color: #78350f;
+    }
+
+    .picker-header p {
+      font-size: 0.86rem;
+      color: #92400e;
+    }
+
+    .recipe-grid {
+      display: flex;
+      justify-content: center;
+    }
+
+    .ticket-card {
+      background: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-top: 8px solid var(--accent-blue);
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .ticket-card.special-ticket {
+      border-top-color: #d97706;
+      background: #fffdf5;
+    }
+
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .swap-badge {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 900;
+    }
+
+    .ticket-time {
+      background: #eff6ff;
+      color: var(--accent-blue);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .ticket-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    .ticket-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .customer-note-box {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #78350f;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .ticket-icons {
+      font-size: 1.9rem;
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      letter-spacing: 6px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .ticket-ing-list {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      text-align: center;
+    }
+
+    .start-ticket-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .start-ticket-btn:hover {
+      background: #15803d;
+      transform: translateY(-1px);
+    }
+
+    /* --- STATION MODAL SHELL --- */
+    .station-modal {
+      background: #fdf8f0;
+      border: 3px solid #5c4023;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 860px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    .station-modal-header {
+      background: #3b2d22;
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .station-modal-header h2 {
+      font-size: 1.1rem;
+    }
+
+    .close-modal-btn {
+      background: #ef4444;
+      color: #ffffff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .station-modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      text-align: center;
+    }
+
+    /* --- ILLUSTRATED WOODEN PANTRY + STAINLESS REFRIGERATOR + COUNTER --- */
+    .ticket-reminder-bar {
+      background: #2d241c;
+      color: #f8fafc;
+      border: 2px solid #f59e0b;
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .reminder-title {
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      color: #fde68a;
+    }
+
+    .reminder-hint {
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
+
+    .reminder-swap {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fef3c7;
+      background: #b45309;
+      padding: 3px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      margin: 0 auto;
+    }
+
+    .illustrated-kitchen-scene {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .wood-pantry-unit {
+      display: flex;
+      align-items: stretch;
+      background: #6f3b16;
+      border: 3px solid #3b1d08;
+      border-radius: 12px 12px 4px 4px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .pantry-door-left,
+    .pantry-door-right {
+      width: 14px;
+      background: linear-gradient(90deg, #8c4a1c, #6f3b16);
+      border-right: 2px solid #3b1d08;
+      flex-shrink: 0;
+    }
+
+    .pantry-door-right {
+      border-right: none;
+      border-left: 2px solid #3b1d08;
+    }
+
+    .pantry-interior {
+      flex: 1;
+      background: linear-gradient(180deg, #5c2e0e 0%, #472209 100%);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .unit-banner {
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .wood-banner {
+      background: #3b1d08;
+      color: #fde68a;
+      border: 1px solid #92400e;
+    }
+
+    .steel-banner {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+    }
+
+    .pantry-crates-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      flex: 1;
+    }
+
+    .steel-fridge-unit {
+      display: flex;
+      align-items: stretch;
+      background: #94a3b8;
+      border: 3px solid #334155;
+      border-radius: 12px 12px 4px 4px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .fridge-interior {
+      flex: 1.45;
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-right: 3px solid #475569;
+    }
+
+    .fridge-shelves-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      flex: 1;
+    }
+
+    .fridge-open-door {
+      flex: 0.85;
+      background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .door-label {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: #475569;
+      color: #ffffff;
+      padding: 3px 4px;
+      border-radius: 5px;
+    }
+
+    .fridge-door-shelves {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .illustrated-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 4px 5px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .wooden-crate {
+      background: repeating-linear-gradient(
+        0deg,
+        #c68b59,
+        #c68b59 8px,
+        #a46b3e 8px,
+        #a46b3e 10px
+      );
+      border: 2px solid #4a2508;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .fridge-tray {
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+      border: 2px solid #60a5fa;
+      border-bottom: 4px solid #3b82f6;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .illustrated-slot:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+      z-index: 2;
+    }
+
+    .illustrated-slot.in-basket {
+      opacity: 0.55;
+      filter: grayscale(0.35);
+      cursor: default;
+    }
+
+    .art-wrap {
+      width: 54px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .food-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.22));
+    }
+
+    .slot-caption {
+      font-size: 0.66rem;
+      font-weight: 800;
+      line-height: 1.1;
+      padding: 2px 5px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+
+    .wooden-crate .slot-caption {
+      background: rgba(59, 29, 8, 0.88);
+      color: #fef3c7;
+    }
+
+    .fridge-tray .slot-caption {
+      background: rgba(30, 41, 59, 0.88);
+      color: #ffffff;
+    }
+
+    .stock-check {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 900;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+    }
+
+    .wood-countertop {
+      background: linear-gradient(180deg, #b87333 0%, #8b4513 100%);
+      border: 3px solid #4a2508;
+      border-top: 5px solid #d49a6a;
+      border-radius: 6px 6px 12px 12px;
+      padding: 10px 12px;
+      margin-top: -2px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .woven-basket-frame {
+      background: repeating-linear-gradient(
+        45deg,
+        #d4a373,
+        #d4a373 8px,
+        #bc8a5f 8px,
+        #bc8a5f 16px
+      );
+      border: 3px solid #5c3a21;
+      border-radius: 12px;
+      padding: 8px 10px;
+      color: #2b1405;
+    }
+
+    .basket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(255, 251, 235, 0.9);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #7f5539;
+    }
+
+    .basket-tip {
+      font-weight: 700;
+      color: #78350f;
+      font-size: 0.76rem;
+    }
+
+    .basket-slots-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .woven-slot {
+      border-radius: 10px;
+      padding: 6px 8px;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .woven-slot.empty {
+      background: rgba(59, 29, 8, 0.22);
+      border: 2px dashed #5c3a21;
+      color: #3b1d08;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .woven-slot.filled {
+      background: #fffbeb;
+      border: 2px solid #16a34a;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.76rem;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+    }
+
+    .basket-art-wrap {
+      width: 48px;
+      height: 32px;
+    }
+
+    .mg-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .shelf-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .mg-action-btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .mg-action-btn.warn {
+      background: var(--accent-amber);
+      color: #ffffff;
+    }
+
+    .mg-action-btn.done {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    /* --- SINK STYLES --- */
+    .sink-guide-banner {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 2px solid transparent;
+    }
+
+    .sink-guide-banner.warn {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+
+    .sink-guide-banner.active {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0c4a6e;
+    }
+
+    .sink-guide-banner.done {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+
+    .interactive-sink-unit {
+      background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+      border: 3px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+    }
+
+    .sink-backsplash {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      border: 2px solid #475569;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .soap-dispenser {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .soap-pump {
+      width: 16px;
+      height: 6px;
+      background: #334155;
+      border-radius: 3px;
+    }
+
+    .soap-bottle {
+      background: #38bdf8;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1.5px solid #0284c7;
+    }
+
+    .faucet-assembly {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .faucet-spout {
+      width: 24px;
+      height: 16px;
+      background: linear-gradient(90deg, #cbd5e1, #f8fafc, #94a3b8);
+      border: 2px solid #475569;
+      border-radius: 10px 10px 3px 3px;
+    }
+
+    .tap-lever-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid #334155;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tap-lever-btn.off {
+      background: #f8fafc;
+      color: #1e293b;
+    }
+
+    .tap-lever-btn.on {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .water-meter-pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1.5px solid #94a3b8;
+    }
+
+    .water-meter-pill.flowing {
+      background: #bae6fd;
+      color: #0369a1;
+      border-color: #0284c7;
+    }
+
+    .sink-basin-arena {
+      position: relative;
+      height: 195px;
+      background: radial-gradient(circle at 50% 45%, #f1f5f9 0%, #cbd5e1 75%, #94a3b8 100%);
+      border: 4px solid #475569;
+      border-radius: 14px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .sink-basin-arena.water-active {
+      background: radial-gradient(circle at 50% 45%, #e0f2fe 0%, #bae6fd 75%, #7dd3fc 100%);
+    }
+
+    .water-stream {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.75), rgba(14, 165, 233, 0.35));
+      transition: width 0.15s ease;
+      pointer-events: none;
+    }
+
+    .water-stream.flowing {
+      width: 56px;
+    }
+
+    .sink-drain {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #334155;
+      border: 3px solid #64748b;
+      pointer-events: none;
+    }
+
+    .draggable-wash-target {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      z-index: 4;
+      touch-action: none;
+    }
+
+    .draggable-wash-target:active {
+      cursor: grabbing;
+    }
+
+    .sink-hands-svg {
+      width: 150px;
+      height: 100px;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
+    }
+
+    .sink-food-wrapper {
+      position: relative;
+      width: 118px;
+      height: 86px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dirt-overlay-svg,
+    .suds-overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .drag-hint-tag {
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .draggable-wash-target.sparkling .drag-hint-tag {
+      background: #16a34a;
+    }
+
+    .sink-clean-meter {
+      position: absolute;
+      bottom: 8px;
+      left: 14px;
+      right: 14px;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .sink-clean-fill {
+      height: 100%;
+      background: #16a34a;
+      transition: width 0.1s linear;
+    }
+
+    .sink-tray-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sink-select-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sink-select-btn.selected {
+      border-color: var(--accent-blue);
+      background: #eff6ff;
+    }
+
+    .sink-select-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .sink-pill-badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+    }
+
+    /* --- PREP COUNTER STYLES --- */
+    .prep-guide-banner {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 2px solid transparent;
+    }
+
+    .prep-guide-banner.unsafe {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+
+    .prep-guide-banner.safe {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+
+    .prep-guide-banner.danger {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+
+    .claw-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      text-align: left;
+      flex-wrap: wrap;
+    }
+
+    .claw-banner.unsafe {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+    }
+
+    .claw-banner.safe {
+      background: #dcfce7;
+      border: 2px solid #22c55e;
+    }
+
+    .claw-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.84rem;
+    }
+
+    .cutting-board-arena {
+      background: repeating-linear-gradient(
+        90deg,
+        #f6d399,
+        #f6d399 24px,
+        #eab972 24px,
+        #eab972 48px
+      );
+      border: 4px solid #854d0e;
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      box-shadow: inset 0 2px 8px rgba(120, 53, 15, 0.25);
+    }
+
+    .board-label {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #5c3a21;
+      background: rgba(255, 251, 235, 0.85);
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .board-stage {
+      position: relative;
+      height: 175px;
+      background: rgba(255, 255, 255, 0.28);
+      border: 2px dashed rgba(120, 53, 15, 0.45);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .board-food-target {
+      position: absolute;
+      left: 52%;
+      top: 56%;
+      transform: translate(-50%, -50%);
+      width: 210px;
+      height: 135px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cut-guideline {
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      width: 0;
+      border-left: 3px dashed #2563eb;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .cut-guideline.sliced {
+      border-left: 3px solid #16a34a;
+    }
+
+    .cut-line-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 900;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cut-guideline.sliced .cut-line-badge {
+      background: #16a34a;
+    }
+
+    .board-hand-layer {
+      position: absolute;
+      top: 54%;
+      transform: translateY(-50%);
+      width: 145px;
+      height: 112px;
+      pointer-events: none;
+      transition: left 0.2s ease;
+      z-index: 3;
+    }
+
+    .board-hand-layer.exposed-pos {
+      left: 16%;
+    }
+
+    .board-hand-layer.claw-pos {
+      left: 5%;
+    }
+
+    .prep-hand-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+    }
+
+    .gliding-knife {
+      position: absolute;
+      top: 6px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      transition: top 0.08s ease;
+      z-index: 4;
+    }
+
+    .gliding-knife.chopping {
+      top: 38px;
+    }
+
+    .knife-handle {
+      width: 14px;
+      height: 34px;
+      background: #1e293b;
+      border-radius: 5px 5px 2px 2px;
+      border: 2px solid #0f172a;
+    }
+
+    .knife-blade {
+      width: 24px;
+      height: 68px;
+      background: linear-gradient(90deg, #f8fafc, #94a3b8);
+      border: 2px solid #475569;
+      border-radius: 2px 2px 12px 2px;
+      box-shadow: 0 4px 8px rgba(15, 23, 42, 0.3);
+    }
+
+    .knife-aim-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 1.5px solid #ffffff;
+      margin-top: 2px;
+    }
+
+    .board-footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      background: rgba(255, 251, 235, 0.92);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      flex-wrap: wrap;
+    }
+
+    .sloppy-tag {
+      color: #b45309;
+      font-weight: 800;
+    }
+
+    .trash-item-btn {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1.5px solid #dc2626;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .trash-item-btn:hover {
+      background: #fecaca;
+    }
+
+    .safety-station-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .safety-kit-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .safety-kit-card.healed {
+      background: #f0fdf4;
+      border-color: #16a34a;
+    }
+
+    /* --- 4-BURNER STOVE & UTENSIL RACK STYLES --- */
+    .stove-tools-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stove-tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+
+    .stove-tool-btn:hover {
+      border-color: #64748b;
+    }
+
+    .stove-tool-btn.equipped {
+      background: #dcfce7;
+      border-color: #16a34a;
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.2);
+    }
+
+    .tool-emoji {
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+
+    .tool-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .tool-sub {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .four-burner-stovetop {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border: 3px solid #0f172a;
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .burners-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .burner-cell {
+      background: #0f172a;
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .burner-cell:hover {
+      border-color: #94a3b8;
+    }
+
+    .burner-cell.lit {
+      border-color: #f97316;
+      box-shadow: inset 0 0 14px rgba(249, 115, 22, 0.25);
+    }
+
+    .burner-cell-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .burner-pos-name {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .burner-knob-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 2px solid #64748b;
+      font-size: 0.7rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .burner-knob-btn.off {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    .burner-knob-btn.on {
+      background: #ea580c;
+      color: #ffffff;
+      border-color: #fdba74;
+    }
+
+    .knob-dial {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .burner-coil-ring {
+      width: 112px;
+      height: 84px;
+      border-radius: 50%;
+      border: 4px dashed #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+      position: relative;
+    }
+
+    .burner-coil-ring.glowing {
+      border-color: #f97316;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.55);
+    }
+
+    .placed-cookware {
+      width: 108px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cookware-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+    }
+
+    .empty-coil-hint {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #94a3b8;
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    .burner-item-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    .burner-empty-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .burner-alert {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+
+    .burner-alert.cooking {
+      background: rgba(249, 115, 22, 0.25);
+      color: #fdba74;
+    }
+
+    .burner-alert.off {
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+
+    .burner-alert.flip,
+    .burner-alert.stir {
+      background: #fef08a;
+      color: #713f12;
+    }
+
+    .burner-alert.ready {
+      background: #bbf7d0;
+      color: #14532d;
+    }
+
+    .stove-prep-tray {
+      margin-top: 10px;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .cook-bar-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #94a3b8;
+    }
+
+    .cook-safe-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 75%;
+      width: 25%;
+      background: rgba(34, 197, 94, 0.35);
+      border-left: 2px dashed #15803d;
+    }
+
+    .cook-bar-fill {
+      height: 100%;
+      background: #f97316;
+      transition: width 0.12s linear;
+    }
+
+    .cook-bar-fill.in-zone {
+      background: var(--accent-green);
+    }
+
+    /* --- PLATING WINDOW & SCORECARD --- */
+    .plating-drag-workspace {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .reference-card {
+      background: #fffbeb;
+      border: 2px dashed #f59e0b;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ref-card-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #78350f;
+    }
+
+    .ref-style-pill {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+    }
+
+    .mini-ref-plate {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 60%, #e2e8f0 100%);
+      border: 4px solid #94a3b8;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+    }
+
+    .mini-plate-rim {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1.5px dashed #cbd5e1;
+      pointer-events: none;
+    }
+
+    .ref-plate-piece {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .ref-piece-art {
+      width: 40px;
+      height: 28px;
+    }
+
+    .ref-piece-label {
+      font-size: 0.58rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .ref-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .ref-legend-chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid #fde68a;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #451a03;
+    }
+
+    .main-plate-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-ceramic-plate {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 62%, #e2e8f0 100%);
+      border: 7px solid #cbd5e1;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18), inset 0 2px 8px rgba(15, 23, 42, 0.08);
+      touch-action: none;
+    }
+
+    .live-plate-inner-rim {
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      border: 2px dashed #cbd5e1;
+      pointer-events: none;
+    }
+
+    .plate-empty-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    .plate-target-ring {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px dashed #94a3b8;
+      background: rgba(241, 245, 249, 0.55);
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      opacity: 0.55;
+      pointer-events: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .plate-target-ring.aligned {
+      border-color: #16a34a;
+      background: rgba(220, 252, 231, 0.7);
+      opacity: 0.9;
+    }
+
+    .plated-draggable-food {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      z-index: 5;
+      touch-action: none;
+    }
+
+    .plated-draggable-food:active {
+      cursor: grabbing;
+    }
+
+    .plated-art-box {
+      width: 60px;
+      height: 44px;
+      filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.25));
+    }
+
+    .plated-food-tag {
+      font-size: 0.64rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .plated-draggable-food.spot-on .plated-food-tag {
+      background: #16a34a;
+    }
+
+    .plate-accuracy-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-main);
+    }
+
+    .plating-basket-dock {
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .plating-dock-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dock-food-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      padding: 6px 8px;
+      cursor: grab;
+      touch-action: none;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+
+    .dock-food-card:hover:not(.plated) {
+      transform: translateY(-2px);
+      border-color: var(--accent-blue);
+    }
+
+    .dock-food-card.plated {
+      background: #dcfce7;
+      border-color: var(--accent-green);
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .dock-food-card.not-ready {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+
+    .dock-art-wrap {
+      width: 44px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .dock-food-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.76rem;
+      overflow: hidden;
+    }
+
+    .dock-food-status {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .plating-drag-ghost {
+      position: fixed;
+      width: 68px;
+      height: 50px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 9999;
+      filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.35));
+    }
+
+    .basin-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .scorecard-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .scorecard-icons {
+      font-size: 2.2rem;
+      letter-spacing: 8px;
+      margin-bottom: 6px;
+    }
+
+    .scorecard-stats {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      min-width: 130px;
+    }
+
+    .stat-pill span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-pill strong {
+      font-size: 1.1rem;
+      color: var(--text-main);
+    }
+
+    .grade-banner {
+      background: #dcfce7;
+      color: #166534;
+      border: 2px solid var(--accent-green);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: inline-block;
+    }
+
+    .toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(45, 36, 28, 0.94);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      z-index: 30;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .interact-banner {
+      position: absolute;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fef3c7;
+      color: #78350f;
+      border: 2px solid #f59e0b;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      z-index: 9;
+      white-space: nowrap;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 760px) {
+      .compact-checklist {
+        display: none;
+      }
+      .floating-dock {
+        bottom: 8px;
+        left: 8px;
+        gap: 5px;
+      }
+      .dock-pill,
+      .dock-slot {
+        padding: 4px 8px;
+        font-size: 0.72rem;
+      }
+      .illustrated-kitchen-scene,
+      .plating-drag-workspace,
+      .plating-dock-items {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <div id="game-shell">
     <!-- SLEEK GAME-STYLE TOP BAR (TICKETS + RECIPE BOOK + GAUGES) -->
     <header id="top-hud">
-      <!-- Active Order Ticket Strip (Replaces bulky text cards) -->
       <div id="ticket-strip" class="ticket-strip">
-        <div id="active-ticket-pill" class="active-ticket-card" title="Click to switch order ticket">
+        <div id="active-ticket-pill" class="active-ticket-card" title="Click to view active order ticket">
           <div class="ticket-color-cap" id="ticket-cap-color"></div>
           <div class="ticket-card-body">
-            <span class="ticket-mini-badge" id="order-badge">NO ORDER</span>
+            <span class="ticket-mini-badge" id="order-badge">ORDER 1/5</span>
             <div class="ticket-dish-visual" id="ticket-dish-icons">🍽️</div>
-            <strong id="recipe-title">Pick an Order</strong>
+            <strong id="recipe-title">Incoming Order</strong>
           </div>
           <div class="ticket-page-curl"></div>
         </div>
 
-        <!-- Compact Step Checklist Pill -->
         <div class="compact-checklist" id="compact-checklist">
           <ul id="recipe-steps" class="step-list">
-            <li class="step-item active">Select a ticket to begin cooking!</li>
+            <li class="step-item active">Accept the incoming order ticket to begin cooking!</li>
           </ul>
         </div>
 
-        <!-- Recipe Book / Switch Order Icon Button -->
-        <button type="button" id="btn-change-recipe" class="recipe-book-btn" title="Open Order Tickets &amp; Recipe Guide">
+        <button type="button" id="btn-change-recipe" class="recipe-book-btn" title="View Order Ticket &amp; Recipe Guide">
           <span class="book-rings"><span></span><span></span><span></span><span></span></span>
           <span class="book-emoji">📖</span>
         </button>
@@ -99,7 +2286,7 @@
         <button type="button" id="btn-mobile-interact" class="action-btn">USE</button>
       </div>
 
-      <!-- RECIPE PICKER OVERLAY (Shown at start of shift & between orders) -->
+      <!-- SINGLE INCOMING ORDER TICKET OVERLAY (5-Order Shift) -->
       <section id="recipe-picker-overlay" class="overlay-screen" aria-label="Incoming Order Ticket">
         <div class="picker-panel">
           <div class="picker-header">
@@ -107,11 +2294,11 @@
             <h2>Incoming Order Ticket</h2>
             <p>Complete 5 randomly generated orders to finish your kitchen shift!</p>
           </div>
-          <div id="recipe-cards-grid" class="recipe-grid single-ticket-view"></div>
+          <div id="recipe-cards-grid" class="recipe-grid"></div>
         </div>
       </section>
 
-      <!-- STATION INTERACTION MODAL (Fridge, Sink, Prep, Stove, Plating) -->
+      <!-- STATION INTERACTION MODAL -->
       <section id="station-overlay" class="overlay-screen hidden" aria-label="Station Activity">
         <div class="station-modal">
           <div class="station-modal-header">
@@ -124,8 +2311,2431 @@
     </main>
   </div>
 
-  <!-- Scripts loaded in order: Data -> Engine -->
-  <script src="1_data/data.js"></script>
-  <script src="2_script/script.js"></script>
+  <script>
+  /* ==========================================================================
+     PART 1: KITCHEN DATA, SVG FOOD ILLUSTRATIONS & RECIPES
+     ========================================================================== */
+  const SAFETY_RULES = {
+    UNWASHED_HANDS_PENALTY: 15,
+    CROSS_CONTAMINATION_PENALTY: 25,
+    UNWASHED_PRODUCE_PENALTY: 10,
+    UNSAFE_KNIFE_GRIP_PENALTY: 15,
+    BURNED_FOOD_PENALTY: 15,
+    NO_OVEN_MITTS_PENALTY: 10,
+    SLOPPY_PLATING_PENALTY: 5
+  };
+
+  const FOOD_ART_SVG = {
+    tomato: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="32" cy="27" rx="20" ry="16" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><ellipse cx="26" cy="22" rx="6" ry="3.5" fill="#fca5a5" opacity="0.65"/><path d="M32 13 L25 7 L29 14 L20 14 L28 17 L24 23 L32 18 L40 23 L36 17 L44 14 L35 14 L39 7 Z" fill="#15803d" stroke="#052e16" stroke-width="1"/></svg>`,
+    lettuce: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M14 28 C10 18, 22 10, 32 12 C42 10, 54 18, 50 28 C53 36, 42 42, 32 40 C22 42, 11 36, 14 28 Z" fill="#4ade80" stroke="#166534" stroke-width="2"/><path d="M20 26 C24 18, 40 18, 44 26 C42 33, 22 33, 20 26 Z" fill="#86efac" stroke="#15803d" stroke-width="1.5"/><path d="M32 14 L32 38 M24 22 L32 28 L40 22" stroke="#15803d" stroke-width="1.5" fill="none"/></svg>`,
+    onion: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M32 8 C29 14, 16 19, 16 30 C16 39, 23 43, 32 43 C41 43, 48 39, 48 30 C48 19, 35 14, 32 8 Z" fill="#a855f7" stroke="#581c87" stroke-width="2"/><path d="M32 10 C25 18, 23 32, 27 42 M32 10 C39 18, 41 32, 37 42" stroke="#e9d5ff" stroke-width="1.5" fill="none"/></svg>`,
+    potato: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="32" cy="26" rx="22" ry="14" transform="rotate(-8 32 26)" fill="#d97706" stroke="#78350f" stroke-width="2"/><ellipse cx="30" cy="24" rx="18" ry="10" transform="rotate(-8 30 24)" fill="#f59e0b" opacity="0.55"/><circle cx="22" cy="23" r="1.5" fill="#78350f"/><circle cx="38" cy="29" r="1.5" fill="#78350f"/><circle cx="42" cy="21" r="1.2" fill="#78350f"/></svg>`,
+    mushroom: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M26 26 L26 40 C26 42, 38 42, 38 40 L38 26 Z" fill="#f5f5f4" stroke="#78716c" stroke-width="2"/><path d="M12 26 C12 12, 52 12, 52 26 C52 29, 12 29, 12 26 Z" fill="#d6d3d1" stroke="#57534e" stroke-width="2"/><ellipse cx="24" cy="19" rx="3" ry="2" fill="#a8a29e"/><ellipse cx="39" cy="20" rx="3.5" ry="2" fill="#a8a29e"/></svg>`,
+    bell_pepper: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M32 12 C32 7, 37 6, 39 9" stroke="#15803d" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="16" y="14" width="12" height="28" rx="6" fill="#ef4444" stroke="#991b1b" stroke-width="1.8"/><rect x="36" y="14" width="12" height="28" rx="6" fill="#ef4444" stroke="#991b1b" stroke-width="1.8"/><rect x="25" y="13" width="14" height="30" rx="7" fill="#f87171" stroke="#991b1b" stroke-width="1.8"/></svg>`,
+    bun: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="32" cy="36" rx="22" ry="6" fill="#d97706" stroke="#78350f" stroke-width="2"/><path d="M10 31 C10 15, 54 15, 54 31 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2"/><ellipse cx="24" cy="21" rx="2" ry="1" fill="#fef3c7"/><ellipse cx="33" cy="19" rx="2" ry="1" fill="#fef3c7"/><ellipse cx="41" cy="22" rx="2" ry="1" fill="#fef3c7"/></svg>`,
+    pasta: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M12 30 Q32 44 52 30 L48 38 Q32 46 16 38 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/><path d="M16 28 C20 18, 44 18, 48 28 C44 34, 20 34, 16 28 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.8"/><path d="M20 26 Q32 20 44 26 M22 30 Q32 25 42 30" stroke="#eab308" stroke-width="2" fill="none"/></svg>`,
+    rice: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M12 28 L52 28 L46 41 L18 41 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><path d="M15 28 C18 14, 46 14, 49 28 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/><ellipse cx="27" cy="22" rx="2" ry="1" fill="#cbd5e1"/><ellipse cx="35" cy="20" rx="2" ry="1" fill="#cbd5e1"/><ellipse cx="32" cy="25" rx="2" ry="1" fill="#cbd5e1"/></svg>`,
+    tortilla: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="32" cy="27" rx="23" ry="14" fill="#fde68a" stroke="#b45309" stroke-width="2"/><circle cx="24" cy="25" r="2" fill="#d97706" opacity="0.6"/><circle cx="38" cy="29" r="2.5" fill="#d97706" opacity="0.6"/><circle cx="33" cy="21" r="1.5" fill="#d97706" opacity="0.6"/></svg>`,
+    raw_beef: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="12" y="16" width="40" height="24" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/><ellipse cx="32" cy="28" rx="15" ry="9" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.8"/><path d="M22 26 Q32 22 42 27 M24 31 Q32 28 40 32" stroke="#fecaca" stroke-width="1.5" fill="none"/></svg>`,
+    raw_chicken: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="12" y="16" width="40" height="24" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/><path d="M20 31 C18 22, 32 18, 43 24 C47 27, 44 35, 34 35 C26 35, 21 34, 20 31 Z" fill="#fda4af" stroke="#be123c" stroke-width="1.8"/></svg>`,
+    raw_salmon: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="12" y="16" width="40" height="24" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/><path d="M17 24 L47 21 L45 35 L17 33 Z" fill="#fb7185" stroke="#be123c" stroke-width="1.8"/><path d="M23 23 L22 33 M30 22 L29 34 M37 22 L36 34" stroke="#ffe4e6" stroke-width="1.8"/></svg>`,
+    raw_egg: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="12" y="18" width="40" height="20" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/><ellipse cx="25" cy="25" rx="7" ry="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/><ellipse cx="39" cy="25" rx="7" ry="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/></svg>`,
+    cheese: `<svg viewBox="0 0 64 48" class="food-svg"><path d="M12 34 L52 34 L46 15 L12 24 Z" fill="#facc15" stroke="#a16207" stroke-width="2"/><circle cx="24" cy="28" r="3" fill="#ca8a04"/><circle cx="38" cy="26" r="2.5" fill="#ca8a04"/><circle cx="31" cy="21" r="2" fill="#ca8a04"/></svg>`,
+    milk: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="21" y="14" width="22" height="28" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><path d="M21 14 L32 7 L43 14 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/><rect x="23" y="23" width="18" height="10" fill="#dbeafe"/></svg>`,
+    butter: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="32" cy="36" rx="23" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/><rect x="18" y="20" width="28" height="14" rx="3" fill="#fde047" stroke="#ca8a04" stroke-width="2"/></svg>`,
+    sauce_jar: `<svg viewBox="0 0 64 48" class="food-svg"><rect x="20" y="14" width="24" height="28" rx="5" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><rect x="22" y="9" width="20" height="5" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="1.8"/><rect x="23" y="22" width="18" height="11" rx="2" fill="#fef3c7"/></svg>`
+  };
+
+  const INGREDIENTS = {
+    tomato: { id: "tomato", name: "Fresh Tomato", icon: "🍅", artKey: "tomato", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: false, cookTime: 0 },
+    lettuce: { id: "lettuce", name: "Crisp Lettuce", icon: "🥬", artKey: "lettuce", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: false, cookTime: 0 },
+    onion: { id: "onion", name: "Yellow Onion", icon: "🧅", artKey: "onion", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: true, cookTime: 4, cookMode: "saute" },
+    potato: { id: "potato", name: "Russet Potato", icon: "🥔", artKey: "potato", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: true, cookTime: 5, cookMode: "boil" },
+    mushroom: { id: "mushroom", name: "Button Mushrooms", icon: "🍄", artKey: "mushroom", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: true, cookTime: 4, cookMode: "saute" },
+    bell_pepper: { id: "bell_pepper", name: "Bell Pepper", icon: "🫑", artKey: "bell_pepper", storage: "pantry", shelf: "produce", isRawMeat: false, needsWash: true, needsChop: true, needsCook: true, cookTime: 4, cookMode: "saute" },
+    bun: { id: "bun", name: "Brioche Bun", icon: "🍞", artKey: "bun", storage: "pantry", shelf: "dry", isRawMeat: false, needsWash: false, needsChop: false, needsCook: false, cookTime: 0 },
+    pasta: { id: "pasta", name: "Dry Penne Pasta", icon: "🍝", artKey: "pasta", storage: "pantry", shelf: "dry", isRawMeat: false, needsWash: false, needsChop: false, needsCook: true, cookTime: 5, cookMode: "boil" },
+    rice: { id: "rice", name: "Jasmine Rice", icon: "🍚", artKey: "rice", storage: "pantry", shelf: "dry", isRawMeat: false, needsWash: false, needsChop: false, needsCook: true, cookTime: 5, cookMode: "boil" },
+    tortilla: { id: "tortilla", name: "Warm Flour Tortilla", icon: "🫓", artKey: "tortilla", storage: "pantry", shelf: "dry", isRawMeat: false, needsWash: false, needsChop: false, needsCook: false, cookTime: 0 },
+    raw_beef: { id: "raw_beef", name: "Raw Beef Patty", icon: "🥩", artKey: "raw_beef", storage: "fridge", shelf: "meat", isRawMeat: true, needsWash: false, needsChop: false, needsCook: true, cookTime: 6, cookMode: "sear" },
+    raw_chicken: { id: "raw_chicken", name: "Raw Chicken Breast", icon: "🍗", artKey: "raw_chicken", storage: "fridge", shelf: "meat", isRawMeat: true, needsWash: false, needsChop: true, needsCook: true, cookTime: 6, cookMode: "sear" },
+    raw_salmon: { id: "raw_salmon", name: "Raw Salmon Fillet", icon: "🐟", artKey: "raw_salmon", storage: "fridge", shelf: "meat", isRawMeat: true, needsWash: false, needsChop: false, needsCook: true, cookTime: 5, cookMode: "sear" },
+    raw_egg: { id: "raw_egg", name: "Farm Eggs", icon: "🥚", artKey: "raw_egg", storage: "fridge", shelf: "dairy", isRawMeat: true, needsWash: false, needsChop: false, needsCook: true, cookTime: 4, cookMode: "sear" },
+    cheese: { id: "cheese", name: "Cheddar Cheese", icon: "🧀", artKey: "cheese", storage: "fridge", shelf: "dairy", isRawMeat: false, needsWash: false, needsChop: false, needsCook: false, cookTime: 0 },
+    milk: { id: "milk", name: "Whole Milk", icon: "🥛", artKey: "milk", storage: "fridge", shelf: "dairy", isRawMeat: false, needsWash: false, needsChop: false, needsCook: false, cookTime: 0 },
+    butter: { id: "butter", name: "Creamery Butter", icon: "🧈", artKey: "butter", storage: "fridge", shelf: "dairy", isRawMeat: false, needsWash: false, needsChop: false, needsCook: false, cookTime: 0 },
+    sauce_jar: { id: "sauce_jar", name: "Marinara Sauce", icon: "🫙", artKey: "sauce_jar", storage: "fridge", shelf: "door", isRawMeat: false, needsWash: false, needsChop: false, needsCook: true, cookTime: 3, cookMode: "boil" }
+  };
+
+  const BASE_RECIPES = [
+    {
+      id: "classic_burger",
+      name: "Classic Safety Burger",
+      difficulty: "Beginner",
+      baseTime: 105,
+      description: "A juicy seared beef patty with crisp washed produce on a brioche bun.",
+      baseIngredients: ["raw_beef", "lettuce", "bun"],
+      substitutions: [
+        { remove: "lettuce", add: "tomato", note: "Customer Swap: Sub Tomato for Lettuce!" },
+        { remove: "lettuce", add: "onion", note: "Customer Swap: Grilled Onions instead of Lettuce!" },
+        { remove: "bun", add: "cheese", note: "Customer Swap: Bunless Keto Style w/ Cheddar!" }
+      ]
+    },
+    {
+      id: "chicken_bowl",
+      name: "Grilled Chicken Rice Bowl",
+      difficulty: "Intermediate",
+      baseTime: 130,
+      description: "Diced chicken breast seared golden with steamed jasmine rice and veggies.",
+      baseIngredients: ["raw_chicken", "rice", "bell_pepper"],
+      substitutions: [
+        { remove: "bell_pepper", add: "mushroom", note: "Customer Swap: Sub Mushrooms for Bell Pepper!" },
+        { remove: "rice", add: "lettuce", note: "Customer Swap: Low-Carb Crisp Lettuce Wrap Base!" },
+        { remove: "bell_pepper", add: "onion", note: "Customer Swap: Sweet Sauteed Onions instead of Peppers!" }
+      ]
+    },
+    {
+      id: "garden_omelet",
+      name: "Veggie & Cheese Omelet",
+      difficulty: "Beginner",
+      baseTime: 100,
+      description: "Fluffy farm eggs folded with washed produce and sharp cheddar.",
+      baseIngredients: ["raw_egg", "tomato", "cheese"],
+      substitutions: [
+        { remove: "tomato", add: "mushroom", note: "Customer Swap: Sub Mushrooms for Tomato!" },
+        { remove: "tomato", add: "bell_pepper", note: "Customer Swap: Diced Bell Peppers instead of Tomato!" },
+        { remove: "cheese", add: "onion", note: "Customer Swap: Dairy-Free w/ Sauteed Onions!" }
+      ]
+    },
+    {
+      id: "marinara_pasta",
+      name: "Rustic Marinara Penne",
+      difficulty: "Intermediate",
+      baseTime: 120,
+      description: "Al dente penne pasta tossed in simmered marinara with fresh vegetables.",
+      baseIngredients: ["pasta", "sauce_jar", "mushroom"],
+      substitutions: [
+        { remove: "mushroom", add: "onion", note: "Customer Swap: Sub Yellow Onion for Mushrooms!" },
+        { remove: "mushroom", add: "tomato", note: "Customer Swap: Extra Fresh Diced Tomatoes!" },
+        { remove: "sauce_jar", add: "butter", note: "Customer Swap: Garlic Butter & Herb Pasta!" }
+      ]
+    },
+    {
+      id: "salmon_dinner",
+      name: "Pan-Seared Salmon & Potatoes",
+      difficulty: "Pro Chef",
+      baseTime: 140,
+      description: "Crispy-skin salmon fillet served with boiled potatoes and crisp greens.",
+      baseIngredients: ["raw_salmon", "potato", "lettuce"],
+      substitutions: [
+        { remove: "lettuce", add: "tomato", note: "Customer Swap: Fresh Tomato Salad instead of Lettuce!" },
+        { remove: "potato", add: "rice", note: "Customer Swap: Steamed Jasmine Rice instead of Potatoes!" },
+        { remove: "lettuce", add: "bell_pepper", note: "Customer Swap: Sauteed Bell Peppers instead of Lettuce!" }
+      ]
+    }
+  ];
+
+  /* ==========================================================================
+     PART 2: CORE SIMULATION & RENDERING ENGINE
+     ========================================================================== */
+  (function () {
+    "use strict";
+
+    const canvas = document.getElementById("kitchen-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const orderBadgeEl = document.getElementById("order-badge");
+    const recipeTitleEl = document.getElementById("recipe-title");
+    const recipeStepsEl = document.getElementById("recipe-steps");
+    const changeRecipeBtn = document.getElementById("btn-change-recipe");
+    const activeTicketPill = document.getElementById("active-ticket-pill");
+    const ticketCapColorEl = document.getElementById("ticket-cap-color");
+    const ticketDishIconsEl = document.getElementById("ticket-dish-icons");
+
+    const timerEl = document.getElementById("shift-timer");
+    const timerFillEl = document.getElementById("timer-meter-fill");
+    const safetyTextEl = document.getElementById("safety-score-text");
+    const safetyFillEl = document.getElementById("safety-meter-fill");
+    const toastEl = document.getElementById("feedback-toast");
+    const interactPromptEl = document.getElementById("interact-prompt");
+    const interactTextEl = document.getElementById("interact-text");
+
+    const heldIconEl = document.getElementById("held-icon");
+    const heldNameEl = document.getElementById("held-name");
+    const ppeIconEl = document.getElementById("ppe-icon");
+    const ppeNameEl = document.getElementById("ppe-name");
+    const handsStatusEl = document.getElementById("hands-status");
+    const mobileInteractBtn = document.getElementById("btn-mobile-interact");
+
+    const recipePickerOverlay = document.getElementById("recipe-picker-overlay");
+    const recipeCardsGrid = document.getElementById("recipe-cards-grid");
+    const stationOverlay = document.getElementById("station-overlay");
+    const stationModalTitle = document.getElementById("station-modal-title");
+    const stationModalBody = document.getElementById("station-modal-body");
+    const closeStationBtn = document.getElementById("btn-close-station");
+
+    const PLATING_LAYOUTS = [
+      {
+        name: "Classic Bistro",
+        zones: {
+          top: { x: 50, y: 27 },
+          left: { x: 33, y: 65 },
+          right: { x: 67, y: 65 }
+        }
+      },
+      {
+        name: "Diagonal Chef's Arc",
+        zones: {
+          top: { x: 70, y: 31 },
+          left: { x: 31, y: 45 },
+          right: { x: 58, y: 72 }
+        }
+      },
+      {
+        name: "Stacked Tower",
+        zones: {
+          top: { x: 50, y: 25 },
+          left: { x: 50, y: 50 },
+          right: { x: 50, y: 75 }
+        }
+      }
+    ];
+
+    const STATIONS = [
+      {
+        id: "fridge_pantry",
+        name: "Fridge & Pantry",
+        x: 34,
+        y: 88,
+        w: 196,
+        h: 172,
+        interactX: 165,
+        interactY: 278,
+        actionLabel: "Open Fridge & Pantry"
+      },
+      {
+        id: "sink",
+        name: "Hand & Dish Sink",
+        x: 266,
+        y: 96,
+        w: 186,
+        h: 118,
+        interactX: 359,
+        interactY: 242,
+        actionLabel: "Use Sink"
+      },
+      {
+        id: "prep_table",
+        name: "Prep Counter",
+        x: 492,
+        y: 96,
+        w: 204,
+        h: 118,
+        interactX: 594,
+        interactY: 242,
+        actionLabel: "Use Prep Counter"
+      },
+      {
+        id: "stove",
+        name: "Stove & Oven",
+        x: 744,
+        y: 92,
+        w: 182,
+        h: 170,
+        interactX: 812,
+        interactY: 278,
+        actionLabel: "Use Stove & Oven"
+      },
+      {
+        id: "safety_station",
+        name: "Safety Station",
+        x: 28,
+        y: 352,
+        w: 205,
+        h: 168,
+        interactX: 248,
+        interactY: 425,
+        actionLabel: "Open Safety Station"
+      },
+      {
+        id: "plating_counter",
+        name: "Plating Window",
+        x: 702,
+        y: 392,
+        w: 230,
+        h: 128,
+        interactX: 790,
+        interactY: 368,
+        actionLabel: "Open Plating Window"
+      }
+    ];
+
+    const state = {
+      totalShiftOrders: 5,
+      currentTicket: null,
+      activeRecipe: null,
+      orderCount: 0,
+      completedOrders: 0,
+      safetyScore: 100,
+      timeRemaining: 120,
+      overtimeSeconds: 0,
+      handsClean: true,
+      hasOvenMitts: false,
+      clawGripActive: false,
+      basket: [],
+      platedItems: [],
+      platedCoords: {},
+      targetLayout: null,
+      targetCoords: {},
+      sinkState: {
+        waterOn: false,
+        selectedTarget: "hands",
+        dragX: 50,
+        dragY: 58,
+        handsCleanProgress: 100,
+        scrubBuffer: 0,
+        activePointerId: null,
+        lastClientX: 0,
+        lastClientY: 0
+      },
+      prepState: {
+        activeUid: null,
+        knifeX: 46,
+        knifeDir: 1,
+        isChoppingAnim: false,
+        lastSafeCutTime: 0
+      },
+      stoveState: {
+        selectedTool: "hand",
+        burners: [
+          { id: 0, label: "Front Left", on: false, itemUid: null, cookware: null },
+          { id: 1, label: "Front Right", on: false, itemUid: null, cookware: null },
+          { id: 2, label: "Back Left", on: false, itemUid: null, cookware: null },
+          { id: 3, label: "Back Right", on: false, itemUid: null, cookware: null }
+        ]
+      },
+      chef: {
+        x: 480,
+        y: 315,
+        radius: 22,
+        speed: 255,
+        facing: "down",
+        walkPhase: 0
+      },
+      keys: {},
+      nearbyStation: null,
+      activeModal: null,
+      toastTimeout: null,
+      lastTimestamp: 0
+    };
+
+    function formatSeconds(sec) {
+      const absSec = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(absSec / 60);
+      const s = absSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove("hidden");
+      if (state.toastTimeout) clearTimeout(state.toastTimeout);
+      state.toastTimeout = setTimeout(() => {
+        toastEl.classList.add("hidden");
+      }, 3600);
+    }
+
+    function deductSafety(points, reason) {
+      state.safetyScore = Math.max(0, state.safetyScore - points);
+      showToast(`⚠️ -${points}% Safety: ${reason}`);
+      updateHUD();
+    }
+
+    function buildTicketFromBase(base, applySwap) {
+      const ingIds = [...base.baseIngredients];
+      let customerNote = null;
+
+      if (applySwap && Array.isArray(base.substitutions) && base.substitutions.length > 0) {
+        const sub = base.substitutions[Math.floor(Math.random() * base.substitutions.length)];
+        const idx = ingIds.indexOf(sub.remove);
+        if (idx !== -1) {
+          ingIds[idx] = sub.add;
+          customerNote = sub.note;
+        }
+      }
+
+      const ingredients = ingIds.map((id) => INGREDIENTS[id]);
+      const extraTime = ingredients.reduce((sum, ing) => sum + (ing.needsCook ? 10 : 5), 0);
+      const recommendedTime = base.baseTime + extraTime;
+
+      const steps = ["1. Gather ingredients at Fridge & Pantry"];
+      if (ingredients.some((i) => i.needsWash)) {
+        steps.push("2. Scrub produce & hands at Hand & Dish Sink");
+      } else {
+        steps.push("2. Wash hands at Hand & Dish Sink");
+      }
+      if (ingredients.some((i) => i.needsChop)) {
+        steps.push("3. Chop items safely at Prep Counter (Claw Grip)");
+      }
+      if (ingredients.some((i) => i.needsCook)) {
+        steps.push("4. Cook items on 4-Burner Stove & Oven");
+      }
+      steps.push("5. Arrange dish to match card at Plating Window");
+
+      return {
+        ticketId: `${base.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: base.name,
+        difficulty: base.difficulty,
+        description: base.description,
+        customerNote,
+        ingredients,
+        recommendedTime,
+        steps
+      };
+    }
+
+    function generateSingleRandomTicket() {
+      const base = BASE_RECIPES[Math.floor(Math.random() * BASE_RECIPES.length)];
+      const hasSubs = Array.isArray(base.substitutions) && base.substitutions.length > 0;
+      const applySwap = hasSubs && Math.random() < 0.5;
+      state.currentTicket = buildTicketFromBase(base, applySwap);
+    }
+
+    function renderRecipePicker() {
+      if (!state.currentTicket) {
+        generateSingleRandomTicket();
+      }
+
+      const nextNum = Math.min(state.totalShiftOrders, state.completedOrders + 1);
+      const kickerEl = document.getElementById("shift-progress-kicker");
+      if (kickerEl) {
+        kickerEl.textContent = `SHIFT ORDER ${nextNum} OF ${state.totalShiftOrders}`;
+      }
+
+      const ticket = state.currentTicket;
+      recipeCardsGrid.innerHTML = "";
+
+      const card = document.createElement("div");
+      card.className = `ticket-card ${ticket.customerNote ? "special-ticket" : ""}`;
+      const iconsStr = ticket.ingredients.map((i) => i.icon).join(" ");
+      const ingListStr = ticket.ingredients.map((i) => i.name).join(" • ");
+
+      card.innerHTML = `
+        <div class="ticket-top">
+          <span class="${ticket.customerNote ? "swap-badge" : ""}">
+            ${ticket.customerNote ? "⭐ CUSTOM REQUEST" : `STANDARD • ${ticket.difficulty.toUpperCase()}`}
+          </span>
+          <span class="ticket-time">⏱ ${formatSeconds(ticket.recommendedTime)}</span>
+        </div>
+        <div class="ticket-title">${ticket.name}</div>
+        ${
+          ticket.customerNote
+            ? `<div class="customer-note-box">📝 ${ticket.customerNote}</div>`
+            : `<div class="ticket-desc">${ticket.description}</div>`
+        }
+        <div class="ticket-icons">${iconsStr}</div>
+        <div class="ticket-ing-list">${ingListStr}</div>
+        <button type="button" class="start-ticket-btn">
+          Start Order ${nextNum} of ${state.totalShiftOrders}
+        </button>
+      `;
+      card.querySelector(".start-ticket-btn").addEventListener("click", () => {
+        selectRecipe(ticket);
+      });
+      recipeCardsGrid.appendChild(card);
+    }
+
+    function selectRecipe(ticket) {
+      state.activeRecipe = ticket;
+      state.orderCount = state.completedOrders + 1;
+      state.timeRemaining = ticket.recommendedTime;
+      state.overtimeSeconds = 0;
+      state.basket = [];
+      state.platedItems = [];
+      state.platedCoords = {};
+      state.handsClean = true;
+      state.clawGripActive = false;
+
+      const layout = PLATING_LAYOUTS[Math.floor(Math.random() * PLATING_LAYOUTS.length)];
+      state.targetLayout = layout;
+      state.targetCoords = {};
+      const slotKeys = ["top", "left", "right"];
+      ticket.ingredients.forEach((ing, idx) => {
+        const key = slotKeys[idx % slotKeys.length];
+        state.targetCoords[ing.id] = { ...layout.zones[key] };
+      });
+
+      state.sinkState = {
+        waterOn: false,
+        selectedTarget: "hands",
+        dragX: 50,
+        dragY: 58,
+        handsCleanProgress: 100,
+        scrubBuffer: 0,
+        activePointerId: null,
+        lastClientX: 0,
+        lastClientY: 0
+      };
+      state.prepState = {
+        activeUid: null,
+        knifeX: 46,
+        knifeDir: 1,
+        isChoppingAnim: false,
+        lastSafeCutTime: 0
+      };
+      state.stoveState = {
+        selectedTool: "hand",
+        burners: [
+          { id: 0, label: "Front Left", on: false, itemUid: null, cookware: null },
+          { id: 1, label: "Front Right", on: false, itemUid: null, cookware: null },
+          { id: 2, label: "Back Left", on: false, itemUid: null, cookware: null },
+          { id: 3, label: "Back Right", on: false, itemUid: null, cookware: null }
+        ]
+      };
+      state.chef.x = 480;
+      state.chef.y = 315;
+
+      orderBadgeEl.textContent = `ORDER ${state.orderCount}/${state.totalShiftOrders}`;
+      recipeTitleEl.textContent = ticket.name;
+      if (ticketDishIconsEl) {
+        ticketDishIconsEl.textContent = ticket.ingredients.map((i) => i.icon).join(" ");
+      }
+      if (ticketCapColorEl) {
+        ticketCapColorEl.style.backgroundColor = ticket.customerNote ? "#d97706" : "#dc2626";
+      }
+
+      const listHTML = [];
+      if (ticket.customerNote) {
+        listHTML.push(`<li class="step-item swap-alert">📝 ${ticket.customerNote}</li>`);
+      }
+      ticket.steps.forEach((step, idx) => {
+        listHTML.push(`<li class="step-item ${idx === 0 ? "active" : ""}">${step}</li>`);
+      });
+      recipeStepsEl.innerHTML = listHTML.join("");
+
+      recipePickerOverlay.classList.add("hidden");
+      updateHUD();
+      showToast(`Order ${state.orderCount} of ${state.totalShiftOrders}: ${ticket.name}!`);
+    }
+
+    function updateHUD() {
+      safetyTextEl.textContent = `${state.safetyScore}%`;
+      if (safetyFillEl) {
+        safetyFillEl.style.width = `${Math.max(0, Math.min(100, state.safetyScore))}%`;
+        safetyFillEl.style.background =
+          state.safetyScore >= 80 ? "#2563eb" : state.safetyScore >= 60 ? "#d97706" : "#dc2626";
+      }
+
+      if (!state.activeRecipe) {
+        timerEl.textContent = "--:--";
+        timerEl.classList.remove("overtime");
+        if (timerFillEl) timerFillEl.style.width = "100%";
+      } else if (state.timeRemaining > 0) {
+        timerEl.textContent = formatSeconds(state.timeRemaining);
+        timerEl.classList.remove("overtime");
+        if (timerFillEl) {
+          const pct = Math.max(5, Math.min(100, (state.timeRemaining / state.activeRecipe.recommendedTime) * 100));
+          timerFillEl.style.width = `${pct}%`;
+          timerFillEl.style.background = pct > 35 ? "#65a30d" : "#d97706";
+        }
+      } else {
+        timerEl.textContent = `+${formatSeconds(state.overtimeSeconds)}`;
+        timerEl.classList.add("overtime");
+        if (timerFillEl) {
+          timerFillEl.style.width = "100%";
+          timerFillEl.style.background = "#dc2626";
+        }
+      }
+
+      if (state.handsClean) {
+        handsStatusEl.innerHTML = `<span class="status-dot clean"></span><span>Hands: <strong>Clean</strong></span>`;
+      } else {
+        handsStatusEl.innerHTML = `<span class="status-dot dirty"></span><span>Hands: <strong style="color:#dc2626;">Wash Needed!</strong></span>`;
+      }
+
+      if (state.basket.length === 0) {
+        heldIconEl.textContent = "🧺";
+        heldNameEl.textContent = "Empty";
+      } else {
+        heldIconEl.textContent = state.basket.map((i) => i.icon).join("");
+        heldNameEl.textContent = `${state.basket.length}/3 Items`;
+      }
+
+      if (state.hasOvenMitts) {
+        ppeIconEl.textContent = "🧤";
+        ppeNameEl.textContent = "Mitts On";
+      } else {
+        ppeIconEl.textContent = "🧯";
+        ppeNameEl.textContent = "No Mitts";
+      }
+    }
+
+    function openStationModal(station) {
+      if (!state.activeRecipe) {
+        showToast("Accept your incoming order ticket first!");
+        return;
+      }
+      state.activeModal = station.id;
+      stationModalTitle.textContent = `${station.name} — ${state.activeRecipe.name}`;
+      stationOverlay.classList.remove("hidden");
+      renderStationContent(station.id);
+    }
+
+    function closeStationModal() {
+      state.activeModal = null;
+      state.sinkState.activePointerId = null;
+      stationOverlay.classList.add("hidden");
+      stationModalBody.innerHTML = "";
+    }
+
+    function renderStationContent(stationId) {
+      if (stationId === "fridge_pantry") {
+        renderFridgePantry();
+      } else if (stationId === "sink") {
+        renderSinkMinigame();
+      } else if (stationId === "prep_table") {
+        renderPrepMinigame();
+      } else if (stationId === "stove") {
+        renderStoveMinigame();
+      } else if (stationId === "safety_station") {
+        renderSafetyStation();
+      } else if (stationId === "plating_counter") {
+        renderPlatingMinigame();
+      }
+    }
+
+    function renderFridgePantry() {
+      const recipe = state.activeRecipe;
+      const allItems = Object.values(INGREDIENTS);
+      const pantryItems = allItems.filter((i) => i.storage === "pantry");
+      const fridgeMainItems = allItems.filter((i) => i.storage === "fridge" && i.shelf !== "door");
+      const fridgeDoorItems = allItems.filter((i) => i.storage === "fridge" && i.shelf === "door");
+
+      const buildIllustratedSlot = (item, slotStyleClass) => {
+        const alreadyInBasket = state.basket.some((b) => b.id === item.id);
+        const artMarkup = FOOD_ART_SVG[item.artKey] || `<span style="font-size:1.8rem;">${item.icon}</span>`;
+        return `
+          <button type="button" class="illustrated-slot ${slotStyleClass} ${alreadyInBasket ? "in-basket" : ""}" data-ing-id="${item.id}" ${alreadyInBasket ? "disabled" : ""} title="${item.name}">
+            <div class="art-wrap">${artMarkup}</div>
+            <span class="slot-caption">${item.name.split(" ").pop()}</span>
+            ${alreadyInBasket ? `<span class="stock-check">✓</span>` : ""}
+          </button>
+        `;
+      };
+
+      const basketSlotsHTML = [0, 1, 2]
+        .map((idx) => {
+          const item = state.basket[idx];
+          if (!item) {
+            return `<div class="woven-slot empty"><span>Empty Slot</span></div>`;
+          }
+          const artMarkup = FOOD_ART_SVG[item.artKey] || `<span>${item.icon}</span>`;
+          return `
+            <div class="woven-slot filled">
+              <div class="basket-art-wrap">${artMarkup}</div>
+              <span>${item.name}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      stationModalBody.innerHTML = `
+        <div class="ticket-reminder-bar">
+          <div class="reminder-title">📋 Order #${state.orderCount} of ${state.totalShiftOrders}: <strong>${recipe.name}</strong></div>
+          ${
+            recipe.customerNote
+              ? `<div class="reminder-swap">⭐ ${recipe.customerNote}</div>`
+              : `<div class="reminder-hint">Pick the <strong>3 ingredients</strong> for this dish from the Pantry &amp; Fridge!</div>`
+          }
+        </div>
+
+        <div class="illustrated-kitchen-scene">
+          <div class="wood-pantry-unit">
+            <div class="pantry-door-left"></div>
+            <div class="pantry-interior">
+              <div class="unit-banner wood-banner">🪵 DRY PANTRY &amp; PRODUCE</div>
+              <div class="pantry-crates-grid">
+                ${pantryItems.map((i) => buildIllustratedSlot(i, "wooden-crate")).join("")}
+              </div>
+            </div>
+            <div class="pantry-door-right"></div>
+          </div>
+
+          <div class="steel-fridge-unit">
+            <div class="fridge-interior">
+              <div class="unit-banner steel-banner">❄️ COLD FRIDGE</div>
+              <div class="fridge-shelves-grid">
+                ${fridgeMainItems.map((i) => buildIllustratedSlot(i, "fridge-tray")).join("")}
+              </div>
+            </div>
+            <div class="fridge-open-door">
+              <div class="door-label">DOOR</div>
+              <div class="fridge-door-shelves">
+                ${fridgeDoorItems.map((i) => buildIllustratedSlot(i, "fridge-tray")).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wood-countertop">
+          <div class="woven-basket-frame">
+            <div class="basket-header">
+              <span>🧺 <strong>Chef's Ingredient Basket (${state.basket.length} / 3)</strong></span>
+              <span class="basket-tip">Keep raw meats &amp; produce safely separated!</span>
+            </div>
+            <div class="basket-slots-row">
+              ${basketSlotsHTML}
+            </div>
+          </div>
+        </div>
+      `;
+
+      stationModalBody.querySelectorAll(".illustrated-slot").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ing = INGREDIENTS[btn.dataset.ingId];
+          const isNeeded = recipe.ingredients.some((req) => req.id === ing.id);
+
+          if (!isNeeded) {
+            showToast(`❌ ${ing.name} isn't on this order ticket!`);
+            return;
+          }
+          if (state.basket.length >= 3) {
+            showToast("Basket is full (3 items max)!");
+            return;
+          }
+
+          if (ing.isRawMeat) {
+            state.handsClean = false;
+            showToast("⚠️ Raw protein touched! Wash hands at the Sink before handling produce.");
+          } else if (ing.needsWash && !state.handsClean) {
+            deductSafety(
+              SAFETY_RULES.CROSS_CONTAMINATION_PENALTY,
+              "Cross-contamination! Touched fresh produce with raw-meat hands."
+            );
+          } else {
+            showToast(`Picked ${ing.name}!`);
+          }
+
+          state.basket.push({
+            ...ing,
+            uid: `${ing.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            washed: !ing.needsWash,
+            washProgress: ing.needsWash ? 0 : 100,
+            chopped: !ing.needsChop,
+            cutsDone: 0,
+            cutsRequired: ing.needsChop ? 4 : 0,
+            sloppyCuts: 0,
+            cooked: !ing.needsCook,
+            cookProgress: 0,
+            flipped: false,
+            stirred: false,
+            burnt: false
+          });
+
+          updateHUD();
+          renderFridgePantry();
+        });
+      });
+    }
+
+    function renderSinkMinigame() {
+      const sink = state.sinkState;
+      const washableItems = state.basket.filter((i) => i.needsWash);
+
+      if (sink.selectedTarget !== "hands") {
+        const found = washableItems.find((i) => i.uid === sink.selectedTarget);
+        if (!found) sink.selectedTarget = "hands";
+      }
+
+      const activeItem =
+        sink.selectedTarget === "hands"
+          ? null
+          : washableItems.find((i) => i.uid === sink.selectedTarget);
+
+      const cleanPct = activeItem ? Math.round(activeItem.washProgress) : Math.round(sink.handsCleanProgress);
+      const isClean = cleanPct >= 100;
+
+      const dirtOpacity = Math.max(0, 1 - cleanPct / 100).toFixed(2);
+      const sudsOpacity = sink.waterOn && cleanPct < 100 ? Math.min(0.95, 0.25 + (cleanPct / 100) * 0.7).toFixed(2) : "0";
+
+      const handsSVG = `
+        <svg viewBox="0 0 140 90" class="sink-hands-svg">
+          <g transform="translate(8, 8)">
+            <rect x="14" y="28" width="36" height="36" rx="14" fill="#f1c27d" stroke="#8d5524" stroke-width="2.5"/>
+            <rect x="14" y="8" width="7" height="24" rx="3.5" fill="#f1c27d" stroke="#8d5524" stroke-width="2"/>
+            <rect x="23" y="4" width="7" height="27" rx="3.5" fill="#f1c27d" stroke="#8d5524" stroke-width="2"/>
+            <rect x="32" y="6" width="7" height="25" rx="3.5" fill="#f1c27d" stroke="#8d5524" stroke-width="2"/>
+            <rect x="41" y="12" width="7" height="20" rx="3.5" fill="#f1c27d" stroke="#8d5524" stroke-width="2"/>
+          </g>
+          <g transform="translate(72, 12)">
+            <rect x="10" y="28" width="36" height="36" rx="14" fill="#e0ac69" stroke="#8d5524" stroke-width="2.5"/>
+            <rect x="10" y="12" width="7" height="20" rx="3.5" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
+            <rect x="19" y="6" width="7" height="25" rx="3.5" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
+            <rect x="28" y="4" width="7" height="27" rx="3.5" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
+            <rect x="37" y="8" width="7" height="24" rx="3.5" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
+          </g>
+          <g opacity="${dirtOpacity}">
+            <circle cx="34" cy="48" r="5" fill="#78350f"/>
+            <circle cx="48" cy="56" r="4" fill="#92400e"/>
+            <circle cx="96" cy="52" r="5.5" fill="#78350f"/>
+            <circle cx="110" cy="44" r="4" fill="#92400e"/>
+          </g>
+          <g opacity="${sudsOpacity}">
+            <circle cx="45" cy="45" r="9" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+            <circle cx="66" cy="42" r="11" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+            <circle cx="88" cy="48" r="9" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+            <circle cx="72" cy="58" r="7" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+          </g>
+        </svg>
+      `;
+
+      const targetVisualHTML = activeItem
+        ? `
+          <div class="sink-food-wrapper">
+            ${FOOD_ART_SVG[activeItem.artKey] || `<span>${activeItem.icon}</span>`}
+            <svg viewBox="0 0 64 48" class="dirt-overlay-svg" style="opacity:${dirtOpacity}">
+              <circle cx="22" cy="24" r="3.5" fill="#78350f"/>
+              <circle cx="38" cy="29" r="4" fill="#78350f"/>
+              <circle cx="30" cy="19" r="3" fill="#92400e"/>
+              <circle cx="42" cy="20" r="2.5" fill="#78350f"/>
+            </svg>
+            <svg viewBox="0 0 64 48" class="suds-overlay-svg" style="opacity:${sudsOpacity}">
+              <circle cx="24" cy="22" r="6" fill="#ffffff" stroke="#38bdf8" stroke-width="1.2"/>
+              <circle cx="36" cy="26" r="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.2"/>
+              <circle cx="31" cy="17" r="5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.2"/>
+            </svg>
+          </div>
+        `
+        : handsSVG;
+
+      const guideBanner = !sink.waterOn
+        ? `<div class="sink-guide-banner warn">1️⃣ Click the <strong>Faucet Tap</strong> to turn on warm running water!</div>`
+        : isClean
+        ? `<div class="sink-guide-banner done">✨ <strong>Sparkling Clean!</strong> Select another item below or return to the kitchen.</div>`
+        : `<div class="sink-guide-banner active">2️⃣ <strong>Click &amp; drag</strong> ${activeItem ? activeItem.name : "your hands"} back and forth through the water stream!</div>`;
+
+      const itemButtonsHTML = washableItems
+        .map((item) => {
+          const pct = Math.round(item.washProgress);
+          const selected = sink.selectedTarget === item.uid;
+          return `
+            <button type="button" class="sink-select-btn ${selected ? "selected" : ""}" data-target="${item.uid}">
+              <span>${item.icon} ${item.name}</span>
+              <span class="sink-pill-badge">${pct >= 100 ? "✅ Clean" : `${pct}%`}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      stationModalBody.innerHTML = `
+        ${guideBanner}
+
+        <div class="interactive-sink-unit">
+          <div class="sink-backsplash">
+            <div class="soap-dispenser" title="Antibacterial Soap">
+              <div class="soap-pump"></div>
+              <div class="soap-bottle">SOAP</div>
+            </div>
+
+            <div class="faucet-assembly">
+              <div class="faucet-spout"></div>
+              <button type="button" id="btn-toggle-tap" class="tap-lever-btn ${sink.waterOn ? "on" : "off"}">
+                <span class="tap-handle"></span>
+                <span>${sink.waterOn ? "💧 Tap ON" : "🚰 Turn Tap ON"}</span>
+              </button>
+            </div>
+
+            <div class="water-meter-pill ${sink.waterOn ? "flowing" : ""}">
+              ${sink.waterOn ? "Water Running" : "Tap Closed"}
+            </div>
+          </div>
+
+          <div id="sink-basin-arena" class="sink-basin-arena ${sink.waterOn ? "water-active" : ""}">
+            <div class="water-stream ${sink.waterOn ? "flowing" : ""}"></div>
+            <div class="sink-drain"></div>
+
+            <div id="draggable-wash-target" class="draggable-wash-target ${isClean ? "sparkling" : ""}" style="left: ${sink.dragX}%; top: ${sink.dragY}%;">
+              ${targetVisualHTML}
+              <div class="drag-hint-tag">
+                ${isClean ? "✅ 100% Clean" : `↔ Drag to Scrub (${cleanPct}%)`}
+              </div>
+            </div>
+
+            <div class="sink-clean-meter">
+              <div class="sink-clean-fill" style="width: ${cleanPct}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sink-tray-bar">
+          <button type="button" class="sink-select-btn ${sink.selectedTarget === "hands" ? "selected" : ""}" data-target="hands">
+            <span>🧼 Chef's Hands</span>
+            <span class="sink-pill-badge">${state.handsClean ? "✅ Clean" : `${Math.round(sink.handsCleanProgress)}%`}</span>
+          </button>
+          ${itemButtonsHTML}
+        </div>
+      `;
+
+      const tapBtn = document.getElementById("btn-toggle-tap");
+      if (tapBtn) {
+        tapBtn.addEventListener("click", () => {
+          sink.waterOn = !sink.waterOn;
+          if (sink.waterOn && !state.handsClean && sink.selectedTarget === "hands") {
+            sink.handsCleanProgress = Math.min(sink.handsCleanProgress, 20);
+          }
+          renderSinkMinigame();
+        });
+      }
+
+      stationModalBody.querySelectorAll(".sink-select-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sink.selectedTarget = btn.dataset.target;
+          sink.dragX = 50;
+          sink.dragY = 62;
+          if (sink.selectedTarget === "hands" && !state.handsClean && sink.handsCleanProgress >= 100) {
+            sink.handsCleanProgress = 15;
+          }
+          renderSinkMinigame();
+        });
+      });
+
+      const arena = document.getElementById("sink-basin-arena");
+      const dragTarget = document.getElementById("draggable-wash-target");
+
+      if (arena && dragTarget) {
+        const handleScrubMove = (clientX, clientY) => {
+          const rect = arena.getBoundingClientRect();
+          const newX = Math.max(16, Math.min(84, ((clientX - rect.left) / rect.width) * 100));
+          const newY = Math.max(24, Math.min(82, ((clientY - rect.top) / rect.height) * 100));
+
+          const dx = clientX - sink.lastClientX;
+          const dy = clientY - sink.lastClientY;
+          const dist = Math.hypot(dx, dy);
+
+          sink.lastClientX = clientX;
+          sink.lastClientY = clientY;
+          sink.dragX = newX;
+          sink.dragY = newY;
+          dragTarget.style.left = `${newX}%`;
+          dragTarget.style.top = `${newY}%`;
+
+          if (!sink.waterOn) return;
+
+          const underStream = Math.abs(newX - 50) <= 26;
+          if (!underStream || dist < 1) return;
+
+          const gain = dist * 0.24;
+          if (sink.selectedTarget === "hands") {
+            if (sink.handsCleanProgress < 100) {
+              sink.handsCleanProgress = Math.min(100, sink.handsCleanProgress + gain);
+              if (sink.handsCleanProgress >= 100) {
+                state.handsClean = true;
+                updateHUD();
+                showToast("🧼 Hands scrubbed & rinsed clean!");
+                renderSinkMinigame();
+                return;
+              }
+            }
+          } else if (activeItem && activeItem.washProgress < 100) {
+            activeItem.washProgress = Math.min(100, activeItem.washProgress + gain);
+            if (activeItem.washProgress >= 100) {
+              activeItem.washed = true;
+              showToast(`💧 ${activeItem.name} washed & rinsed clean!`);
+              renderSinkMinigame();
+              return;
+            }
+          }
+
+          const pctNow = activeItem ? Math.round(activeItem.washProgress) : Math.round(sink.handsCleanProgress);
+          const fillEl = arena.querySelector(".sink-clean-fill");
+          const tagEl = dragTarget.querySelector(".drag-hint-tag");
+          if (fillEl) fillEl.style.width = `${pctNow}%`;
+          if (tagEl && pctNow < 100) tagEl.textContent = `↔ Drag to Scrub (${pctNow}%)`;
+        };
+
+        dragTarget.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          sink.activePointerId = e.pointerId;
+          sink.lastClientX = e.clientX;
+          sink.lastClientY = e.clientY;
+          if (dragTarget.setPointerCapture) {
+            try {
+              dragTarget.setPointerCapture(e.pointerId);
+            } catch (_) {}
+          }
+          if (!sink.waterOn) {
+            showToast("🚰 Turn the Faucet Tap ON first so water can rinse!");
+          }
+        });
+
+        window.onpointermove = (e) => {
+          if (state.activeModal !== "sink" || sink.activePointerId !== e.pointerId) return;
+          handleScrubMove(e.clientX, e.clientY);
+        };
+
+        window.onpointerup = (e) => {
+          if (sink.activePointerId === e.pointerId) {
+            sink.activePointerId = null;
+          }
+        };
+      }
+    }
+
+    function renderPrepMinigame() {
+      const choppables = state.basket.filter((i) => i.needsChop);
+
+      if (choppables.length === 0) {
+        stationModalBody.innerHTML = `
+          <p class="mg-subtitle">No ingredients in your basket need slicing right now.</p>
+        `;
+        return;
+      }
+
+      if (!state.prepState.activeUid || !choppables.some((i) => i.uid === state.prepState.activeUid)) {
+        const nextUnfinished = choppables.find((i) => !i.chopped) || choppables[0];
+        state.prepState.activeUid = nextUnfinished.uid;
+      }
+
+      const activeItem = choppables.find((i) => i.uid === state.prepState.activeUid);
+      const cutPositions = [38, 47, 56, 65];
+      const cutsDone = activeItem.cutsDone || 0;
+      const cutsReq = activeItem.cutsRequired || 4;
+      const isItemDone = activeItem.chopped;
+
+      const guideLinesHTML = cutPositions
+        .map((posX, idx) => {
+          const isSliced = idx < cutsDone;
+          return `
+            <div class="cut-guideline ${isSliced ? "sliced" : ""}" style="left: ${posX}%;">
+              <span class="cut-line-badge">${isSliced ? "✓" : idx + 1}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const handSVG = state.clawGripActive
+        ? `
+          <svg viewBox="0 0 130 100" class="prep-hand-svg claw">
+            <rect x="6" y="34" width="54" height="38" rx="16" fill="#f1c27d" stroke="#78350f" stroke-width="2.5"/>
+            <path d="M54 32 C74 32, 78 44, 66 47 C56 49, 54 41, 54 41" fill="#e0ac69" stroke="#78350f" stroke-width="2.5"/>
+            <path d="M56 44 C78 44, 82 56, 68 59 C58 61, 56 53, 56 53" fill="#e0ac69" stroke="#78350f" stroke-width="2.5"/>
+            <path d="M54 56 C74 56, 78 68, 65 71 C55 73, 54 65, 54 65" fill="#e0ac69" stroke="#78350f" stroke-width="2.5"/>
+            <line x1="77" y1="30" x2="77" y2="74" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="4 3"/>
+          </svg>
+        `
+        : `
+          <svg viewBox="0 0 150 100" class="prep-hand-svg exposed">
+            <rect x="6" y="34" width="48" height="38" rx="16" fill="#f1c27d" stroke="#991b1b" stroke-width="2.5"/>
+            <rect x="48" y="26" width="44" height="9" rx="4.5" fill="#f1c27d" stroke="#991b1b" stroke-width="2.2"/>
+            <rect x="50" y="38" width="50" height="9" rx="4.5" fill="#f1c27d" stroke="#991b1b" stroke-width="2.2"/>
+            <rect x="48" y="50" width="46" height="9" rx="4.5" fill="#f1c27d" stroke="#991b1b" stroke-width="2.2"/>
+            <rect x="44" y="62" width="38" height="9" rx="4.5" fill="#f1c27d" stroke="#991b1b" stroke-width="2.2"/>
+          </svg>
+        `;
+
+      const statusBanner = !state.clawGripActive
+        ? `<div class="prep-guide-banner unsafe">⚠️ <strong>Fingers Exposed!</strong> Fingers are flat on the board — activate <strong>Claw Grip</strong> before slicing!</div>`
+        : isItemDone
+        ? `<div class="prep-guide-banner safe">✅ <strong>${activeItem.name} Evenly Sliced!</strong> Select another ingredient or return to the kitchen.</div>`
+        : `<div class="prep-guide-banner safe">🛡️ <strong>Claw Grip Active:</strong> Click the board when the gliding knife lines up with dashed line <strong>#${cutsDone + 1}</strong>!</div>`;
+
+      const tabsHTML = choppables
+        .map((item) => {
+          const isSel = item.uid === activeItem.uid;
+          return `
+            <button type="button" class="sink-select-btn ${isSel ? "selected" : ""}" data-prep-uid="${item.uid}">
+              <span>${item.icon} ${item.name}</span>
+              <span class="sink-pill-badge">${item.chopped ? "✅ Sliced" : `${item.cutsDone}/${item.cutsRequired} cuts`}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      stationModalBody.innerHTML = `
+        ${statusBanner}
+
+        <div class="claw-banner ${state.clawGripActive ? "safe" : "unsafe"}">
+          <div class="claw-info">
+            <strong>Non-Cutting Hand Posture: ${state.clawGripActive ? "🛡️ Curled Claw Grip (Safe)" : "🖐️ Flat Exposed Fingers (Danger!)"}</strong>
+            <span>Curled knuckles guide the blade flat while keeping fingertips tucked safely back.</span>
+          </div>
+          <button type="button" id="btn-toggle-claw" class="mg-action-btn ${state.clawGripActive ? "done" : "warn"}">
+            ${state.clawGripActive ? "🛡️ Claw Grip: ON" : "🖐️ Switch to Claw Grip"}
+          </button>
+        </div>
+
+        <div id="cutting-board-arena" class="cutting-board-arena" title="Click to slice on the dashed guideline!">
+          <div class="board-label">🪵 HARDWOOD CUTTING BOARD — CLICK TO SLICE ON GUIDE #${Math.min(cutsDone + 1, cutsReq)}</div>
+
+          <div class="board-stage">
+            <div class="board-food-target">
+              ${FOOD_ART_SVG[activeItem.artKey] || `<span style="font-size:3rem;">${activeItem.icon}</span>`}
+            </div>
+
+            ${guideLinesHTML}
+
+            <div class="board-hand-layer ${state.clawGripActive ? "claw-pos" : "exposed-pos"}">
+              ${handSVG}
+            </div>
+
+            <div id="gliding-knife" class="gliding-knife ${state.prepState.isChoppingAnim ? "chopping" : ""}" style="left: ${state.prepState.knifeX}%;">
+              <div class="knife-handle"></div>
+              <div class="knife-blade"></div>
+              <div class="knife-aim-dot"></div>
+            </div>
+          </div>
+
+          <div class="board-footer-bar">
+            <span>Cuts: <strong>${cutsDone} / ${cutsReq}</strong></span>
+            ${
+              activeItem.sloppyCuts > 0
+                ? `<span class="sloppy-tag">⚠️ Uneven Cuts: ${activeItem.sloppyCuts}</span>`
+                : `<span style="color:#166534; font-weight:700;">✨ Precision Cuts</span>`
+            }
+            <button type="button" id="btn-trash-prep" class="trash-item-btn" title="Discard ruined item and grab a fresh one from Pantry/Fridge">
+              🗑️ Discard &amp; Re-pick
+            </button>
+          </div>
+        </div>
+
+        <div class="sink-tray-bar">
+          ${tabsHTML}
+        </div>
+      `;
+
+      document.getElementById("btn-toggle-claw").addEventListener("click", () => {
+        state.clawGripActive = !state.clawGripActive;
+        renderPrepMinigame();
+      });
+
+      const trashBtn = document.getElementById("btn-trash-prep");
+      if (trashBtn) {
+        trashBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.basket = state.basket.filter((b) => b.uid !== activeItem.uid);
+          state.prepState.activeUid = null;
+          updateHUD();
+          showToast(`🗑️ Discarded ${activeItem.name}. Grab a fresh one at the Fridge & Pantry!`);
+          renderPrepMinigame();
+        });
+      }
+
+      stationModalBody.querySelectorAll("[data-prep-uid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.prepState.activeUid = btn.dataset.prepUid;
+          renderPrepMinigame();
+        });
+      });
+
+      const boardArena = document.getElementById("cutting-board-arena");
+      if (boardArena) {
+        boardArena.addEventListener("click", (e) => {
+          if (e.target.closest("#btn-trash-prep")) return;
+
+          if (isItemDone) {
+            showToast(`${activeItem.name} is already sliced!`);
+            return;
+          }
+
+          if (activeItem.needsWash && !activeItem.washed) {
+            activeItem.washed = true;
+            deductSafety(
+              SAFETY_RULES.UNWASHED_PRODUCE_PENALTY,
+              `Sliced unwashed ${activeItem.name}! Wash produce at the Sink first.`
+            );
+          }
+
+          state.prepState.isChoppingAnim = true;
+          setTimeout(() => {
+            state.prepState.isChoppingAnim = false;
+            if (state.activeModal === "prep_table") renderPrepMinigame();
+          }, 120);
+
+          const knifeX = state.prepState.knifeX;
+
+          if (!state.clawGripActive) {
+            deductSafety(
+              SAFETY_RULES.UNSAFE_KNIFE_GRIP_PENALTY,
+              "Sliced with flat exposed fingers! Curl fingers into a Claw Grip."
+            );
+            renderPrepMinigame();
+            return;
+          }
+
+          const targetX = cutPositions[cutsDone];
+          const errorDist = Math.abs(knifeX - targetX);
+
+          if (errorDist <= 6.5) {
+            activeItem.cutsDone += 1;
+            if (activeItem.cutsDone >= cutsReq) {
+              activeItem.chopped = true;
+              showToast(`🔪 ${activeItem.name} sliced cleanly with safe Claw Grip!`);
+            } else {
+              showToast(`✂️ Clean cut #${activeItem.cutsDone} of ${cutsReq}!`);
+            }
+          } else {
+            activeItem.sloppyCuts += 1;
+            deductSafety(
+              3,
+              `Off-target cut! Aim the knife blade on dashed guideline #${cutsDone + 1}.`
+            );
+          }
+
+          renderPrepMinigame();
+        });
+      }
+    }
+
+    function renderStoveMinigame() {
+      const stove = state.stoveState;
+      const cookables = state.basket.filter((i) => i.needsCook);
+
+      if (cookables.length === 0) {
+        stationModalBody.innerHTML = `<p class="mg-subtitle">No ingredients in your basket need cooking.</p>`;
+        return;
+      }
+
+      const toolsHTML = [
+        { id: "hand", icon: "🖐️", label: "Place / Remove", sub: "Put pot/pan on burner" },
+        { id: "spatula", icon: "🍳", label: "Spatula", sub: "Flip seared meats/eggs" },
+        { id: "spoon", icon: "🥄", label: "Wooden Spoon", sub: "Stir boiled/sauteed food" }
+      ]
+        .map(
+          (t) => `
+          <button type="button" class="stove-tool-btn ${stove.selectedTool === t.id ? "equipped" : ""}" data-tool="${t.id}">
+            <span class="tool-emoji">${t.icon}</span>
+            <span class="tool-label">${t.label}</span>
+            <span class="tool-sub">${t.sub}</span>
+          </button>
+        `
+        )
+        .join("");
+
+      const burnersHTML = stove.burners
+        .map((burner) => {
+          const item = burner.itemUid ? cookables.find((i) => i.uid === burner.itemUid) : null;
+          const pct = item ? Math.min(100, Math.round(item.cookProgress)) : 0;
+          const isBoil = item && item.cookMode === "boil";
+
+          const cookwareSVG = !item
+            ? ""
+            : isBoil
+            ? `
+              <svg viewBox="0 0 110 80" class="cookware-svg">
+                <ellipse cx="55" cy="54" rx="34" ry="14" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+                <rect x="21" y="26" width="68" height="28" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+                <ellipse cx="55" cy="26" rx="34" ry="13" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+                <rect x="8" y="34" width="13" height="6" rx="3" fill="#1e293b"/>
+                <rect x="89" y="34" width="13" height="6" rx="3" fill="#1e293b"/>
+              </svg>
+            `
+            : `
+              <svg viewBox="0 0 120 80" class="cookware-svg">
+                <rect x="82" y="36" width="32" height="7" rx="3.5" fill="#1e293b"/>
+                <ellipse cx="48" cy="44" rx="38" ry="22" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+                <ellipse cx="48" cy="42" rx="31" ry="17" fill="#475569"/>
+              </svg>
+            `;
+
+          let statusBadge = "";
+          if (item) {
+            if (item.cooked) {
+              statusBadge = `<span class="burner-alert ready">✅ Done! Click w/ 🖐️ to plate</span>`;
+            } else if (!isBoil && pct >= 45 && !item.flipped) {
+              statusBadge = `<span class="burner-alert flip">🍳 Flip w/ Spatula!</span>`;
+            } else if (isBoil && pct >= 45 && !item.stirred) {
+              statusBadge = `<span class="burner-alert stir">🥄 Stir w/ Spoon!</span>`;
+            } else if (burner.on) {
+              statusBadge = `<span class="burner-alert cooking">🔥 Cooking ${pct}%</span>`;
+            } else {
+              statusBadge = `<span class="burner-alert off">❄️ Burner OFF (${pct}%)</span>`;
+            }
+          }
+
+          return `
+            <div class="burner-cell ${burner.on ? "lit" : ""}" data-burner-id="${burner.id}">
+              <div class="burner-cell-header">
+                <span class="burner-pos-name">${burner.label}</span>
+                <button type="button" class="burner-knob-btn ${burner.on ? "on" : "off"}" data-knob-id="${burner.id}">
+                  <span class="knob-dial"></span>
+                  <span>${burner.on ? "ON" : "OFF"}</span>
+                </button>
+              </div>
+
+              <div class="burner-coil-ring ${burner.on ? "glowing" : ""}">
+                ${
+                  item
+                    ? `<div class="placed-cookware">
+                        ${cookwareSVG}
+                        <span style="position:absolute; font-size:1.45rem;">${item.icon}</span>
+                       </div>`
+                    : `<span class="empty-coil-hint">Click to place cookware</span>`
+                }
+              </div>
+
+              ${
+                item
+                  ? `
+                    <div class="burner-item-title">${item.name}</div>
+                    <div class="cook-bar-track" style="margin:4px 0;">
+                      <div class="cook-safe-zone"></div>
+                      <div class="cook-bar-fill ${pct >= 75 ? "in-zone" : ""}" style="width:${pct}%;"></div>
+                    </div>
+                    ${statusBadge}
+                  `
+                  : `<div class="burner-empty-sub">Empty Burner</div>`
+              }
+            </div>
+          `;
+        })
+        .join("");
+
+      const onBurnerUids = new Set(stove.burners.map((b) => b.itemUid).filter(Boolean));
+      const waitingItems = cookables.filter((i) => !onBurnerUids.has(i.uid));
+      const waitingHTML = waitingItems
+        .map(
+          (i) => `
+          <span class="sink-pill-badge" style="font-size:0.8rem; padding:4px 10px;">
+            ${i.icon} ${i.name} (${i.cooked ? "✅ Cooked" : i.cookMode === "boil" ? "Needs Pot" : "Needs Skillet"})
+          </span>
+        `
+        )
+        .join("");
+
+      stationModalBody.innerHTML = `
+        <div class="prep-guide-banner ${state.hasOvenMitts ? "safe" : "unsafe"}">
+          ${
+            state.hasOvenMitts
+              ? "🧤 <strong>Oven Mitts Equipped:</strong> Safe to handle hot skillets and boiling pots!"
+              : "⚠️ <strong>No Oven Mitts:</strong> Grab Oven Mitts at the Safety Station before handling hot cookware!"
+          }
+        </div>
+
+        <div class="stove-tools-row">
+          ${toolsHTML}
+        </div>
+
+        <div class="four-burner-stovetop">
+          <div class="burners-grid">
+            ${burnersHTML}
+          </div>
+        </div>
+
+        <div class="stove-prep-tray">
+          <div class="shelf-title" style="margin-bottom:6px;">
+            🧺 Ingredients Waiting to Cook (${waitingItems.length})
+          </div>
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            ${waitingHTML || `<span style="font-size:0.8rem; color:#166534; font-weight:700;">All cookable items are on the burners or finished!</span>`}
+          </div>
+        </div>
+      `;
+
+      stationModalBody.querySelectorAll(".stove-tool-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stove.selectedTool = btn.dataset.tool;
+          renderStoveMinigame();
+        });
+      });
+
+      stationModalBody.querySelectorAll(".burner-knob-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const bId = Number(btn.dataset.knobId);
+          const burner = stove.burners[bId];
+          burner.on = !burner.on;
+          showToast(burner.on ? `🔥 ${burner.label} burner turned ON!` : `❄️ ${burner.label} burner turned OFF.`);
+          renderStoveMinigame();
+        });
+      });
+
+      stationModalBody.querySelectorAll(".burner-cell").forEach((cell) => {
+        cell.addEventListener("click", (e) => {
+          if (e.target.closest(".burner-knob-btn")) return;
+          const bId = Number(cell.dataset.burnerId);
+          const burner = stove.burners[bId];
+          const item = burner.itemUid ? cookables.find((i) => i.uid === burner.itemUid) : null;
+
+          if (stove.selectedTool === "hand") {
+            if (!item) {
+              const nextToPlace = waitingItems.find((i) => !i.cooked);
+              if (!nextToPlace) {
+                showToast("All cookable items are already placed or cooked!");
+                return;
+              }
+              if (nextToPlace.needsChop && !nextToPlace.chopped) {
+                showToast(`🔪 Slice ${nextToPlace.name} at the Prep Counter before cooking!`);
+                return;
+              }
+              if (nextToPlace.needsWash && !nextToPlace.washed) {
+                nextToPlace.washed = true;
+                deductSafety(
+                  SAFETY_RULES.UNWASHED_PRODUCE_PENALTY,
+                  `Placed unwashed ${nextToPlace.name} in cookware!`
+                );
+              }
+              burner.itemUid = nextToPlace.uid;
+              burner.cookware = nextToPlace.cookMode === "boil" ? "pot" : "pan";
+              showToast(`Placed ${nextToPlace.name} on ${burner.label}. Turn the burner knob ON!`);
+              renderStoveMinigame();
+            } else {
+              if (!state.hasOvenMitts && burner.on) {
+                deductSafety(
+                  SAFETY_RULES.NO_OVEN_MITTS_PENALTY,
+                  "Grabbed hot cookware without Oven Mitts! Visit Safety Station."
+                );
+              }
+              if (item.cookProgress >= 75) {
+                item.cooked = true;
+                burner.itemUid = null;
+                burner.cookware = null;
+                burner.on = false;
+                showToast(`✅ ${item.name} cooked to safe temperature and burner turned OFF!`);
+              } else {
+                burner.itemUid = null;
+                burner.cookware = null;
+                showToast(`Removed ${item.name} from ${burner.label} (${Math.round(item.cookProgress)}% cooked).`);
+              }
+              renderStoveMinigame();
+            }
+          } else if (stove.selectedTool === "spatula") {
+            if (!item) {
+              showToast("Nothing on this burner to flip!");
+              return;
+            }
+            if (item.cookMode === "boil") {
+              showToast("Use the Wooden Spoon to stir boiled/simmered pots!");
+              return;
+            }
+            item.flipped = true;
+            showToast(`🍳 Flipped ${item.name} with the Spatula for even searing!`);
+            renderStoveMinigame();
+          } else if (stove.selectedTool === "spoon") {
+            if (!item) {
+              showToast("Nothing on this burner to stir!");
+              return;
+            }
+            if (item.cookMode !== "boil") {
+              showToast("Use the Spatula to flip seared items in a skillet!");
+              return;
+            }
+            item.stirred = true;
+            showToast(`🥄 Stirred ${item.name} with the Wooden Spoon!`);
+            renderStoveMinigame();
+          }
+        });
+      });
+    }
+
+    function renderSafetyStation() {
+      stationModalBody.innerHTML = `
+        <p class="mg-subtitle">Equip protective heat gear or treat minor kitchen cuts/burns.</p>
+        <div class="safety-station-cards">
+          <div class="safety-kit-card">
+            <h3>🧤 Heat-Resistant Oven Mitts</h3>
+            <p class="basin-desc">Prevents burns when removing hot pans from the stove.</p>
+            <button type="button" id="btn-equip-mitts" class="mg-action-btn ${state.hasOvenMitts ? "done" : "warn"}">
+              ${state.hasOvenMitts ? "✅ Mitts Equipped" : "Equip Oven Mitts"}
+            </button>
+          </div>
+          <div class="safety-kit-card">
+            <h3>🩹 First-Aid &amp; Sanitizer Kit</h3>
+            <p class="basin-desc">Review safety protocol and restore +10% safety standing (up to 100%).</p>
+            <button type="button" id="btn-first-aid" class="mg-action-btn warn">
+              Use First-Aid Kit
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-equip-mitts").addEventListener("click", () => {
+        state.hasOvenMitts = true;
+        updateHUD();
+        showToast("🧤 Oven Mitts equipped! Your hands are protected at the stove.");
+        renderSafetyStation();
+      });
+
+      document.getElementById("btn-first-aid").addEventListener("click", () => {
+        if (state.safetyScore >= 100) {
+          showToast("Your Safety Score is already at 100%!");
+          return;
+        }
+        state.safetyScore = Math.min(100, state.safetyScore + 10);
+        updateHUD();
+        showToast("🩹 First-Aid protocol completed! +10% Safety Score.");
+        renderSafetyStation();
+      });
+    }
+
+    function computePlatingMatchScore(recipe) {
+      if (state.platedItems.length === 0) return 0;
+      let totalScore = 0;
+
+      recipe.ingredients.forEach((reqIng) => {
+        const placed = state.platedCoords[reqIng.id];
+        const target = state.targetCoords[reqIng.id];
+        if (!placed || !target) return;
+
+        const dist = Math.hypot(placed.x - target.x, placed.y - target.y);
+        const itemScore = Math.max(0, Math.min(100, Math.round(100 - Math.max(0, dist - 4) * 2.4)));
+        totalScore += itemScore;
+      });
+
+      return Math.round(totalScore / recipe.ingredients.length);
+    }
+
+    function renderPlatingMinigame() {
+      const recipe = state.activeRecipe;
+      const allPlated = state.platedItems.length === recipe.ingredients.length;
+      const layoutName = state.targetLayout ? state.targetLayout.name : "Chef's Standard";
+      const matchPct = computePlatingMatchScore(recipe);
+
+      const refPiecesHTML = recipe.ingredients
+        .map((ing) => {
+          const pos = state.targetCoords[ing.id] || { x: 50, y: 50 };
+          return `
+            <div class="ref-plate-piece" style="left:${pos.x}%; top:${pos.y}%;">
+              <div class="ref-piece-art">${FOOD_ART_SVG[ing.artKey] || `<span>${ing.icon}</span>`}</div>
+              <span class="ref-piece-label">${ing.name.split(" ").pop()}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const targetGhostZonesHTML = recipe.ingredients
+        .map((ing) => {
+          const pos = state.targetCoords[ing.id] || { x: 50, y: 50 };
+          const placed = state.platedCoords[ing.id];
+          const isAligned = placed && Math.hypot(placed.x - pos.x, placed.y - pos.y) <= 10;
+          return `
+            <div class="plate-target-ring ${isAligned ? "aligned" : ""}" style="left:${pos.x}%; top:${pos.y}%;">
+              <span>${ing.icon}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const placedItemsHTML = state.platedItems
+        .map((item) => {
+          const pos = state.platedCoords[item.id] || { x: 50, y: 50 };
+          const target = state.targetCoords[item.id] || { x: 50, y: 50 };
+          const isSpotOn = Math.hypot(pos.x - target.x, pos.y - target.y) <= 10;
+          return `
+            <div class="plated-draggable-food ${isSpotOn ? "spot-on" : ""}" data-reposition-id="${item.id}" style="left:${pos.x}%; top:${pos.y}%;" title="Drag to adjust position">
+              <div class="plated-art-box">${FOOD_ART_SVG[item.artKey] || `<span>${item.icon}</span>`}</div>
+              <span class="plated-food-tag">${item.name.split(" ").pop()} ${isSpotOn ? "✓" : ""}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const basketDockHTML = recipe.ingredients
+        .map((reqIng) => {
+          const inBasket = state.basket.find((b) => b.id === reqIng.id);
+          const isPlated = state.platedItems.some((p) => p.id === reqIng.id);
+
+          let statusText = "Missing from Basket";
+          let readyClass = "not-ready";
+          if (isPlated) {
+            statusText = "✅ On Plate";
+            readyClass = "plated";
+          } else if (inBasket) {
+            if (inBasket.needsWash && !inBasket.washed) statusText = "⚠️ Unwashed";
+            else if (inBasket.needsChop && !inBasket.chopped) statusText = "⚠️ Unchopped";
+            else if (inBasket.needsCook && !inBasket.cooked) statusText = "⚠️ Raw / Uncooked";
+            else {
+              statusText = "↔ Drag to Plate";
+              readyClass = "ready";
+            }
+          }
+
+          return `
+            <div class="dock-food-card ${readyClass}" data-dock-ing-id="${reqIng.id}" draggable="false">
+              <div class="dock-art-wrap">${FOOD_ART_SVG[reqIng.artKey] || `<span>${reqIng.icon}</span>`}</div>
+              <div class="dock-food-info">
+                <strong>${reqIng.name}</strong>
+                <span class="dock-food-status">${statusText}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      stationModalBody.innerHTML = `
+        <div class="plating-drag-workspace">
+          <div class="reference-card">
+            <div class="ref-card-header">
+              <span>📋 TICKET PLATING GUIDE</span>
+              <span class="ref-style-pill">${layoutName}</span>
+            </div>
+            <div class="mini-ref-plate">
+              <div class="mini-plate-rim"></div>
+              ${refPiecesHTML}
+            </div>
+            <div class="ref-legend">
+              ${recipe.ingredients.map((i) => `<span class="ref-legend-chip">${i.icon} ${i.name.split(" ").pop()}</span>`).join("")}
+            </div>
+          </div>
+
+          <div class="main-plate-stage">
+            <div id="live-ceramic-plate" class="live-ceramic-plate">
+              <div class="live-plate-inner-rim"></div>
+              ${targetGhostZonesHTML}
+              ${
+                state.platedItems.length === 0
+                  ? `<div class="plate-empty-watermark">DRAG INGREDIENTS HERE TO MATCH GUIDE</div>`
+                  : placedItemsHTML
+              }
+            </div>
+            <div class="plate-accuracy-bar">
+              <span>Presentation Match: <strong>${matchPct}%</strong></span>
+              <span style="font-size:0.75rem; color:#64748b;">Drag items on the plate to fine-tune alignment!</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plating-basket-dock">
+          <div class="shelf-title" style="margin-bottom:6px;">🧺 Prepared Ingredients — Drag onto the Plate Above</div>
+          <div class="plating-dock-items">
+            ${basketDockHTML}
+          </div>
+        </div>
+
+        <button type="button" id="btn-serve-dish" class="start-ticket-btn" style="margin-top:10px;" ${allPlated ? "" : "disabled"}>
+          ${allPlated ? `🛎️ Serve ${recipe.name} (${matchPct}% Match)` : `Place All ${recipe.ingredients.length} Ingredients on Plate to Serve`}
+        </button>
+      `;
+
+      const plateEl = document.getElementById("live-ceramic-plate");
+
+      const placeOrMoveOnPlate = (ingId, clientX, clientY) => {
+        if (!plateEl) return false;
+        const rect = plateEl.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const distFromCenter = Math.hypot(clientX - centerX, clientY - centerY);
+
+        if (distFromCenter > rect.width * 0.56) {
+          return false;
+        }
+
+        const pctX = Math.max(18, Math.min(82, ((clientX - rect.left) / rect.width) * 100));
+        const pctY = Math.max(18, Math.min(82, ((clientY - rect.top) / rect.height) * 100));
+
+        const alreadyPlated = state.platedItems.some((p) => p.id === ingId);
+        if (!alreadyPlated) {
+          const inBasket = state.basket.find((b) => b.id === ingId);
+          if (!inBasket) {
+            showToast("Gather this ingredient from the Fridge & Pantry first!");
+            return true;
+          }
+          if (inBasket.needsWash && !inBasket.washed) {
+            inBasket.washed = true;
+            deductSafety(
+              SAFETY_RULES.UNWASHED_PRODUCE_PENALTY,
+              `Plated unwashed ${inBasket.name}! Wash produce at the Sink first.`
+            );
+          }
+          if (inBasket.needsChop && !inBasket.chopped) {
+            inBasket.chopped = true;
+            deductSafety(
+              SAFETY_RULES.SLOPPY_PLATING_PENALTY,
+              `Plated whole unchopped ${inBasket.name}! Slice items at Prep Counter.`
+            );
+          }
+          if (inBasket.needsCook && !inBasket.cooked) {
+            inBasket.cooked = true;
+            deductSafety(
+              SAFETY_RULES.CROSS_CONTAMINATION_PENALTY,
+              `Plated raw/undercooked ${inBasket.name}! Cook fully on the Stove.`
+            );
+          }
+          state.platedItems.push(inBasket);
+        }
+
+        state.platedCoords[ingId] = { x: pctX, y: pctY };
+        renderPlatingMinigame();
+        return true;
+      };
+
+      const startDragSession = (ingId, startEvent) => {
+        const ing = INGREDIENTS[ingId];
+        if (!ing) return;
+        startEvent.preventDefault();
+
+        const ghost = document.createElement("div");
+        ghost.className = "plating-drag-ghost";
+        ghost.innerHTML = FOOD_ART_SVG[ing.artKey] || `<span>${ing.icon}</span>`;
+        ghost.style.left = `${startEvent.clientX}px`;
+        ghost.style.top = `${startEvent.clientY}px`;
+        document.body.appendChild(ghost);
+
+        const onMove = (ev) => {
+          ghost.style.left = `${ev.clientX}px`;
+          ghost.style.top = `${ev.clientY}px`;
+        };
+
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          ghost.remove();
+          if (state.activeModal === "plating_counter") {
+            placeOrMoveOnPlate(ingId, ev.clientX, ev.clientY);
+          }
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      };
+
+      stationModalBody.querySelectorAll(".dock-food-card").forEach((card) => {
+        card.addEventListener("pointerdown", (e) => {
+          const ingId = card.dataset.dockIngId;
+          if (state.platedItems.some((p) => p.id === ingId)) return;
+          startDragSession(ingId, e);
+        });
+      });
+
+      stationModalBody.querySelectorAll(".plated-draggable-food").forEach((el) => {
+        el.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          startDragSession(el.dataset.repositionId, e);
+        });
+      });
+
+      const serveBtn = document.getElementById("btn-serve-dish");
+      if (serveBtn && allPlated) {
+        serveBtn.addEventListener("click", () => {
+          const presentationScore = computePlatingMatchScore(recipe);
+          let presentationNotice = "";
+          if (presentationScore < 70) {
+            deductSafety(
+              SAFETY_RULES.SLOPPY_PLATING_PENALTY,
+              `Sloppy plating (${presentationScore}% match to reference card).`
+            );
+            presentationNotice = `<p style="color:#b45309; font-weight:700; margin-top:6px;">📐 Presentation Match: ${presentationScore}% (-${SAFETY_RULES.SLOPPY_PLATING_PENALTY}% penalty for off-center plating)</p>`;
+          } else {
+            presentationNotice = `<p style="color:#166534; font-weight:700; margin-top:6px;">✨ Presentation Match: ${presentationScore}% (Spot-on match to the reference card!)</p>`;
+          }
+
+          let overtimeNotice = "";
+          if (state.overtimeSeconds > 0) {
+            const timePenalty = Math.min(15, Math.ceil(state.overtimeSeconds / 15) * 3);
+            deductSafety(
+              timePenalty,
+              `Order served ${formatSeconds(state.overtimeSeconds)} past recommended prep window.`
+            );
+            overtimeNotice = `<p style="color:#b45309; font-weight:700; margin-top:6px;">⏱ Overtime: +${formatSeconds(state.overtimeSeconds)} (-${timePenalty}% time deduction)</p>`;
+          }
+
+          state.completedOrders += 1;
+          const shiftComplete = state.completedOrders >= state.totalShiftOrders;
+          const score = state.safetyScore;
+          let grade = "A+ Master Safety Chef";
+          if (score < 70) grade = "C — Needs Safer Kitchen Habits";
+          else if (score < 90) grade = "B — Good Job, Watch the Details!";
+
+          stationModalTitle.textContent = shiftComplete
+            ? "🏆 5-Order Shift Complete! Final Inspector Report"
+            : `🛎️ Order ${state.completedOrders} of ${state.totalShiftOrders} Served!`;
+          stationModalBody.innerHTML = `
+            <div class="scorecard-box">
+              <div class="scorecard-icons">${recipe.ingredients.map((i) => i.icon).join(" ")}</div>
+              <h3 style="font-size:1.3rem; margin-bottom:4px;">${recipe.name} Served!</h3>
+              <p style="color:#475569; font-size:0.92rem; margin-bottom:12px;">
+                Shift Progress: <strong>${state.completedOrders} / ${state.totalShiftOrders} Orders Completed</strong>
+              </p>
+
+              <div class="scorecard-stats">
+                <div class="stat-pill">
+                  <span>SAFETY SCORE</span>
+                  <strong>${score}%</strong>
+                </div>
+                <div class="stat-pill">
+                  <span>PLATING MATCH</span>
+                  <strong>${presentationScore}%</strong>
+                </div>
+                <div class="stat-pill">
+                  <span>TIME STATUS</span>
+                  <strong>${state.overtimeSeconds > 0 ? `+${formatSeconds(state.overtimeSeconds)} Over` : `${formatSeconds(state.timeRemaining)} Left`}</strong>
+                </div>
+              </div>
+
+              <div class="grade-banner">${grade}</div>
+              ${presentationNotice}
+              ${overtimeNotice}
+
+              <button type="button" id="btn-next-ticket" class="start-ticket-btn" style="margin-top:14px;">
+                ${
+                  shiftComplete
+                    ? "🔄 Start a New 5-Order Shift"
+                    : `📋 Next Order (${state.completedOrders + 1} of ${state.totalShiftOrders})`
+                }
+              </button>
+            </div>
+          `;
+
+          const nextBtn = document.getElementById("btn-next-ticket");
+          if (nextBtn) {
+            nextBtn.addEventListener("click", () => {
+              closeStationModal();
+              if (shiftComplete) {
+                state.completedOrders = 0;
+                state.orderCount = 0;
+                state.safetyScore = 100;
+              }
+              state.activeRecipe = null;
+              generateSingleRandomTicket();
+              renderRecipePicker();
+              recipePickerOverlay.classList.remove("hidden");
+              updateHUD();
+            });
+          }
+        });
+      }
+    }
+
+    function updateSimulation(dt) {
+      if (state.activeRecipe && !state.activeModal) {
+        if (state.timeRemaining > 0) {
+          state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+        } else {
+          state.overtimeSeconds += dt;
+        }
+        updateHUD();
+      }
+
+      if (state.activeModal === "prep_table") {
+        const ps = state.prepState;
+        ps.knifeX += ps.knifeDir * 44 * dt;
+        if (ps.knifeX >= 72) {
+          ps.knifeX = 72;
+          ps.knifeDir = -1;
+        } else if (ps.knifeX <= 30) {
+          ps.knifeX = 30;
+          ps.knifeDir = 1;
+        }
+        const knifeEl = document.getElementById("gliding-knife");
+        if (knifeEl) {
+          knifeEl.style.left = `${ps.knifeX}%`;
+        }
+      }
+
+      const stove = state.stoveState;
+      let anyBurnerChanged = false;
+      stove.burners.forEach((burner) => {
+        if (!burner.on || !burner.itemUid) return;
+        const item = state.basket.find((i) => i.uid === burner.itemUid);
+        if (!item || item.cooked) return;
+
+        const prevPct = Math.floor(item.cookProgress);
+        const rate = 100 / (item.cookTime || 5);
+        item.cookProgress = Math.min(100, item.cookProgress + rate * dt);
+
+        if (item.cookProgress >= 100) {
+          item.cooked = true;
+          burner.on = false;
+          burner.itemUid = null;
+          burner.cookware = null;
+          anyBurnerChanged = true;
+
+          if (item.cookMode === "boil" && !item.stirred) {
+            deductSafety(8, `${item.name} stuck to the bottom — stir pots with the Wooden Spoon!`);
+          } else if (item.cookMode !== "boil" && !item.flipped) {
+            deductSafety(8, `${item.name} cooked unevenly — flip seared items with the Spatula!`);
+          } else {
+            showToast(`✅ ${item.name} cooked to safe temperature on ${burner.label}!`);
+          }
+        } else if (Math.floor(item.cookProgress) !== prevPct) {
+          anyBurnerChanged = true;
+        }
+      });
+
+      if (anyBurnerChanged && state.activeModal === "stove") {
+        renderStoveMinigame();
+      }
+
+      if (!recipePickerOverlay.classList.contains("hidden") || state.activeModal) {
+        return;
+      }
+
+      let moveX = 0;
+      let moveY = 0;
+      if (state.keys["ArrowUp"] || state.keys["KeyW"]) moveY -= 1;
+      if (state.keys["ArrowDown"] || state.keys["KeyS"]) moveY += 1;
+      if (state.keys["ArrowLeft"] || state.keys["KeyA"]) moveX -= 1;
+      if (state.keys["ArrowRight"] || state.keys["KeyD"]) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX /= len;
+        moveY /= len;
+
+        if (Math.abs(moveX) > Math.abs(moveY)) {
+          state.chef.facing = moveX < 0 ? "left" : "right";
+        } else {
+          state.chef.facing = moveY < 0 ? "up" : "down";
+        }
+        state.chef.walkPhase += dt * 10;
+
+        const nextX = state.chef.x + moveX * state.chef.speed * dt;
+        const nextY = state.chef.y + moveY * state.chef.speed * dt;
+
+        if (!collidesWithKitchen(nextX, state.chef.y)) state.chef.x = nextX;
+        if (!collidesWithKitchen(state.chef.x, nextY)) state.chef.y = nextY;
+      }
+
+      let closest = null;
+      let minDist = Infinity;
+      for (const st of STATIONS) {
+        const d = Math.hypot(state.chef.x - st.interactX, state.chef.y - st.interactY);
+        if (d < 85 && d < minDist) {
+          minDist = d;
+          closest = st;
+        }
+      }
+      state.nearbyStation = closest;
+
+      if (closest) {
+        interactPromptEl.classList.remove("hidden");
+        interactTextEl.innerHTML = `Press <strong>E</strong> or tap <strong>USE</strong>: ${closest.actionLabel}`;
+      } else {
+        interactPromptEl.classList.add("hidden");
+      }
+    }
+
+    function collidesWithKitchen(cx, cy) {
+      const r = state.chef.radius;
+      if (cx - r < 40 || cx + r > canvas.width - 40 || cy - r < 185 || cy + r > canvas.height - 22) {
+        return true;
+      }
+      for (const st of STATIONS) {
+        const padTop = st.y + st.h * 0.42;
+        if (cx + r > st.x && cx - r < st.x + st.w && cy + r > padTop && cy - r < st.y + st.h) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function drawRoundRect(x, y, w, h, r, fill, stroke, lineWidth = 2.5) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+      }
+    }
+
+    function drawStationBadge(text, cx, cy, isNear) {
+      ctx.font = "800 13px sans-serif";
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 24;
+      const bh = 26;
+      drawRoundRect(
+        cx - bw / 2,
+        cy - bh / 2,
+        bw,
+        bh,
+        13,
+        isNear ? "#1d4ed8" : "#3b3531",
+        isNear ? "#93c5fd" : "#1f1b18",
+        2
+      );
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 0.5);
+    }
+
+    function drawUtensilRack(x, y, items) {
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 88, y);
+      ctx.stroke();
+
+      items.forEach((type, idx) => {
+        const hx = x + 16 + idx * 28;
+        ctx.fillStyle = "#475569";
+        ctx.beginPath();
+        ctx.arc(hx, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(hx, y + 3);
+        ctx.lineTo(hx, y + 20);
+        ctx.stroke();
+
+        if (type === "copper_pan") {
+          ctx.fillStyle = "#d97706";
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hx, y + 32, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(hx, y + 32, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === "skillet") {
+          ctx.fillStyle = "#64748b";
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hx, y + 32, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath();
+          ctx.arc(hx, y + 32, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === "ladle") {
+          ctx.fillStyle = "#94a3b8";
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hx, y + 26, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (type === "spatula") {
+          drawRoundRect(hx - 6, y + 20, 12, 15, 2, "#94a3b8", "#1e293b", 2);
+        }
+      });
+    }
+
+    function renderKitchen() {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.fillStyle = "#e8cfa6";
+      ctx.fillRect(0, 0, W, 178);
+
+      const tileY = 122;
+      const tileH = 56;
+      ctx.fillStyle = "#f5ead6";
+      ctx.fillRect(0, tileY, W, tileH);
+      ctx.strokeStyle = "#d6c3a3";
+      ctx.lineWidth = 1.5;
+      for (let tx = 0; tx < W; tx += 36) {
+        ctx.beginPath();
+        ctx.moveTo(tx, tileY);
+        ctx.lineTo(tx, tileY + tileH);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, tileY + tileH / 2);
+      ctx.lineTo(W, tileY + tileH / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#8c5832";
+      ctx.fillRect(0, 174, W, 8);
+
+      const floorY = 182;
+      const tileSize = 46;
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 22; col++) {
+          const isCream = (row + col) % 2 === 0;
+          ctx.fillStyle = isCream ? "#f7ebd2" : "#e3cfa8";
+          ctx.fillRect(col * tileSize, floorY + row * tileSize, tileSize, tileSize);
+        }
+      }
+
+      drawUtensilRack(232, 36, ["copper_pan", "ladle", "skillet"]);
+      drawUtensilRack(438, 36, ["skillet", "ladle", "spatula"]);
+      drawUtensilRack(662, 36, ["copper_pan", "copper_pan", "skillet"]);
+
+      const nearId = state.nearbyStation ? state.nearbyStation.id : null;
+
+      // 1. FRIDGE & PANTRY
+      drawRoundRect(136, 92, 92, 156, 6, "#a66332", "#4a2508", 2.5);
+      for (let sy = 124; sy <= 216; sy += 30) {
+        ctx.fillStyle = "#783f18";
+        ctx.fillRect(142, sy, 80, 5);
+      }
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.arc(158, 114, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(176, 114, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath(); ctx.arc(198, 112, 9, 0, Math.PI * 2); ctx.fill();
+      drawRoundRect(150, 166, 28, 14, 6, "#eab308", "#78350f", 1.5);
+      drawRoundRect(184, 164, 24, 16, 4, "#f97316", "#78350f", 1.5);
+
+      drawRoundRect(42, 106, 98, 156, 10, "#cbd5e1", "#334155", 2.5);
+      drawRoundRect(48, 112, 86, 96, 6, "#e2e8f0", "#475569", 2);
+      drawRoundRect(48, 212, 86, 44, 6, "#94a3b8", "#475569", 2);
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(85, 134, 4, 48);
+      ctx.fillRect(94, 134, 4, 48);
+      ctx.fillRect(72, 222, 38, 4);
+      drawRoundRect(54, 162, 14, 18, 2, "#fef9c3", "#94a3b8", 1);
+      drawRoundRect(116, 132, 12, 12, 2, "#fde047", "#ca8a04", 1);
+      drawStationBadge("Fridge & Pantry", 132, 68, nearId === "fridge_pantry");
+
+      // 2. HAND & DISH SINK
+      drawRoundRect(274, 122, 174, 92, 8, "#cbd5e1", "#334155", 2.5);
+      drawRoundRect(280, 156, 162, 54, 4, "#94a3b8", "#475569", 2);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(361, 156);
+      ctx.lineTo(361, 210);
+      ctx.stroke();
+      drawRoundRect(284, 126, 66, 26, 5, "#bae6fd", "#0284c7", 2);
+      drawRoundRect(356, 126, 54, 26, 5, "#e0f2fe", "#475569", 2);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(348, 114, 10, Math.PI, 0);
+      ctx.lineTo(358, 126);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.65)";
+      ctx.fillRect(344, 124, 6, 22);
+      drawRoundRect(292, 110, 12, 14, 3, "#4ade80", "#166534", 1.5);
+      drawRoundRect(310, 114, 14, 9, 2, "#facc15", "#854d0e", 1.5);
+      for (let py = 144; py >= 126; py -= 6) {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(428, py, 14, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      drawStationBadge("Hand & Dish Sink", 361, 68, nearId === "sink");
+
+      // 3. PREP COUNTER
+      drawRoundRect(496, 122, 198, 92, 8, "#eab364", "#5c3310", 2.5);
+      drawRoundRect(504, 154, 96, 54, 4, "#b4692e", "#5c3310", 2);
+      drawRoundRect(606, 154, 80, 54, 4, "#d9944a", "#5c3310", 2);
+      drawRoundRect(546, 126, 86, 22, 4, "#fef3c7", "#92400e", 1.8);
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.ellipse(570, 137, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.arc(588, 138, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(597, 138, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(612, 130);
+      ctx.lineTo(626, 144);
+      ctx.stroke();
+      drawRoundRect(512, 106, 18, 18, 3, "#f8fafc", "#475569", 1.5);
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(516, 96, 3, 10);
+      ctx.fillRect(522, 95, 3, 11);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(654, 124, 14, 0, Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      drawStationBadge("Prep Counter", 595, 68, nearId === "prep_table");
+
+      // 4. STOVE & OVEN
+      ctx.fillStyle = "#cbd5e1";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(816, 0);
+      ctx.lineTo(868, 0);
+      ctx.lineTo(868, 44);
+      ctx.lineTo(906, 78);
+      ctx.lineTo(778, 78);
+      ctx.lineTo(816, 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      drawRoundRect(752, 112, 174, 146, 8, "#475569", "#1e293b", 2.5);
+      drawRoundRect(758, 116, 162, 54, 5, "#1e293b", "#0f172a", 2);
+      const coils = [
+        [796, 132], [876, 132],
+        [796, 154], [876, 154]
+      ];
+      coils.forEach(([bx, by], idx) => {
+        ctx.strokeStyle = idx === 2 ? "#f97316" : "#64748b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 20, 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      drawRoundRect(780, 114, 32, 16, 4, "#94a3b8", "#1e293b", 2);
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(876, 152, 20, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawRoundRect(764, 182, 74, 64, 5, "#334155", "#0f172a", 2);
+      drawRoundRect(844, 182, 70, 64, 5, "#334155", "#0f172a", 2);
+      drawRoundRect(774, 198, 54, 32, 3, "#1e293b", "#64748b", 1.5);
+      drawRoundRect(854, 198, 50, 32, 3, "#1e293b", "#64748b", 1.5);
+      drawStationBadge("Stove & Oven", 842, 68, nearId === "stove");
+
+      // 5. SAFETY STATION
+      drawRoundRect(24, 352, 208, 174, 10, "#f5d0c5", "#991b1b", 3);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(24, 352, 208, 12);
+      drawRoundRect(46, 384, 34, 48, 4, "#dc2626", "#ffffff", 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 18px sans-serif";
+      ctx.fillText("🧯", 63, 410);
+      drawRoundRect(92, 412, 24, 56, 10, "#ef4444", "#7f1d1d", 2.5);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(98, 404, 12, 8);
+      drawRoundRect(142, 396, 56, 44, 8, "#ef4444", "#7f1d1d", 2.5);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(170, 418, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#16a34a";
+      ctx.fillRect(167, 410, 6, 16);
+      ctx.fillRect(162, 415, 16, 6);
+      drawRoundRect(74, 482, 68, 32, 6, "#ea580c", "#7c2d12", 2);
+      drawStationBadge("Safety Station", 128, 336, nearId === "safety_station");
+
+      // 6. PLATING WINDOW
+      drawRoundRect(704, 412, 232, 114, 8, "#65a30d", "#365314", 3);
+      drawRoundRect(700, 444, 240, 44, 6, "#cbd5e1", "#334155", 2.5);
+      ctx.strokeStyle = "#365314";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(714, 396, 212, 48);
+      for (let tx = 730; tx <= 790; tx += 28) {
+        drawRoundRect(tx, 402, 20, 26, 2, "#fef9c3", "#78350f", 1.5);
+      }
+      ctx.fillStyle = "#94a3b8";
+      ctx.beginPath(); ctx.arc(854, 404, 12, Math.PI, 0); ctx.fill();
+      ctx.beginPath(); ctx.arc(894, 404, 12, Math.PI, 0); ctx.fill();
+      [774, 854].forEach((px) => {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(px, 464, 28, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#854d0e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(908, 456, 8, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      drawStationBadge("Plating Window", 820, 376, nearId === "plating_counter");
+
+      if (state.nearbyStation) {
+        const st = state.nearbyStation;
+        ctx.save();
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(st.x - 4, st.y - 4, st.w + 8, st.h + 8);
+        ctx.restore();
+      }
+
+      drawChibiChef(state.chef.x, state.chef.y);
+    }
+
+    function drawChibiChef(x, y) {
+      const bob = Math.sin(state.chef.walkPhase) * 2.5;
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = "rgba(45, 36, 28, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, 32, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawRoundRect(-12, 20 + bob * 0.4, 9, 12, 4, "#475569", "#1e293b", 2);
+      drawRoundRect(3, 20 - bob * 0.4, 9, 12, 4, "#475569", "#1e293b", 2);
+
+      drawRoundRect(-15, -2 + bob, 30, 24, 8, "#ffffff", "#1e293b", 2.2);
+      drawRoundRect(-11, 6 + bob, 22, 16, 4, "#f8fafc", "#64748b", 1.5);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(-8, -1 + bob);
+      ctx.lineTo(8, -1 + bob);
+      ctx.lineTo(0, 7 + bob);
+      ctx.closePath();
+      ctx.fill();
+
+      drawRoundRect(-22, 0 + bob, 8, 16, 4, "#ffffff", "#1e293b", 2);
+      drawRoundRect(14, -4 + bob, 8, 16, 4, "#ffffff", "#1e293b", 2);
+
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(22, 8 + bob);
+      ctx.lineTo(28, -12 + bob);
+      ctx.stroke();
+      ctx.fillStyle = "#b45309";
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(29, -17 + bob, 6, 9, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f5c29b";
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, -16 + bob, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#5c3317";
+      ctx.beginPath();
+      ctx.arc(0, -21 + bob, 17, Math.PI, 0);
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(-6, -15 + bob, 2.5, 0, Math.PI * 2);
+      ctx.arc(6, -15 + bob, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(244, 63, 94, 0.38)";
+      ctx.beginPath();
+      ctx.arc(-10, -11 + bob, 3, 0, Math.PI * 2);
+      ctx.arc(10, -11 + bob, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -11 + bob, 4, 0, Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-11, -38 + bob, 11, 0, Math.PI * 2);
+      ctx.arc(11, -38 + bob, 11, 0, Math.PI * 2);
+      ctx.arc(0, -43 + bob, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawRoundRect(-14, -33 + bob, 28, 9, 3, "#ffffff", "#1e293b", 2.2);
+
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+      state.lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      renderKitchen();
+      requestAnimationFrame(gameLoop);
+    }
+
+    const openOrderBoard = () => {
+      closeStationModal();
+      if (!state.currentTicket) {
+        generateSingleRandomTicket();
+      }
+      renderRecipePicker();
+      recipePickerOverlay.classList.remove("hidden");
+    };
+
+    changeRecipeBtn.addEventListener("click", openOrderBoard);
+    if (activeTicketPill) {
+      activeTicketPill.addEventListener("click", openOrderBoard);
+    }
+
+    closeStationBtn.addEventListener("click", closeStationModal);
+
+    window.addEventListener("keydown", (e) => {
+      state.keys[e.code] = true;
+      if (e.code === "KeyE" || e.code === "Space") {
+        if (!state.activeModal && recipePickerOverlay.classList.contains("hidden") && state.nearbyStation) {
+          e.preventDefault();
+          openStationModal(state.nearbyStation);
+        }
+      } else if (e.code === "Escape" && state.activeModal) {
+        closeStationModal();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      state.keys[e.code] = false;
+    });
+
+    canvas.addEventListener("click", (e) => {
+      if (!recipePickerOverlay.classList.contains("hidden") || state.activeModal) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+
+      for (const st of STATIONS) {
+        if (clickX >= st.x && clickX <= st.x + st.w && clickY >= st.y && clickY <= st.y + st.h) {
+          state.chef.x = st.interactX;
+          state.chef.y = st.interactY;
+          openStationModal(st);
+          return;
+        }
+      }
+
+      if (!collidesWithKitchen(clickX, clickY)) {
+        state.chef.x = clickX;
+        state.chef.y = clickY;
+      }
+    });
+
+    document.querySelectorAll(".pad-btn").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const keyMap = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
+      const code = keyMap[dir];
+
+      const press = (e) => {
+        e.preventDefault();
+        state.keys[code] = true;
+      };
+      const release = (e) => {
+        e.preventDefault();
+        state.keys[code] = false;
+      };
+
+      btn.addEventListener("mousedown", press);
+      btn.addEventListener("mouseup", release);
+      btn.addEventListener("mouseleave", release);
+      btn.addEventListener("touchstart", press, { passive: false });
+      btn.addEventListener("touchend", release, { passive: false });
+    });
+
+    mobileInteractBtn.addEventListener("click", () => {
+      if (state.nearbyStation) {
+        openStationModal(state.nearbyStation);
+      } else {
+        showToast("Walk close to a station or click any station directly!");
+      }
+    });
+
+    // Boot immediately
+    generateSingleRandomTicket();
+    renderRecipePicker();
+    updateHUD();
+    requestAnimationFrame(gameLoop);
+  })();
+  </script>
 </body>
 </html>
