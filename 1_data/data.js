@@ -42,7 +42,7 @@ const KITCHEN_STATIONS = [
     y: 35,
     width: 140,
     height: 85,
-    description: "Equip oven mitts, cook food to safe temps, and watch the heat!"
+    description: "Equip oven mitts to move cookware, flip meats with Spatula, stir veggies/rice with Spoon!"
   },
   {
     id: "safety",
@@ -101,7 +101,7 @@ const SAFETY_RULES = {
   },
   WRONG_UTENSIL: {
     penalty: 5,
-    message: "Utensil Check: Use the Spatula to flip meats and the Spoon to stir veggies or rice!"
+    message: "Utensil Check: Pick the Spatula to flip meats and the Spoon to stir veggies or rice!"
   },
   KNIFE_NICK: {
     penalty: 15,
@@ -113,7 +113,7 @@ const SAFETY_RULES = {
   }
 };
 
-/* Custom cartoon SVG artwork for each ingredient (replaces emojis in Pantry, Fridge & Basket) */
+/* Custom cartoon SVG artwork for each ingredient */
 const INGREDIENT_ART = {
   potatoes: `<svg viewBox="0 0 64 48" class="food-svg"><ellipse cx="22" cy="28" rx="13" ry="9" fill="#d4a373" stroke="#5c3a21" stroke-width="2.5"/><ellipse cx="42" cy="26" rx="14" ry="10" fill="#e6ccb2" stroke="#5c3a21" stroke-width="2.5"/><ellipse cx="31" cy="34" rx="12" ry="8" fill="#ddb892" stroke="#5c3a21" stroke-width="2.5"/><circle cx="19" cy="26" r="1.2" fill="#7f5539"/><circle cx="44" cy="24" r="1.2" fill="#7f5539"/></svg>`,
   asparagus: `<svg viewBox="0 0 64 48" class="food-svg"><g stroke="#1b4332" stroke-width="2" stroke-linecap="round"><rect x="18" y="10" width="5" height="32" rx="2.5" fill="#52b788"/><rect x="25" y="7" width="5" height="35" rx="2.5" fill="#40916c"/><rect x="32" y="9" width="5" height="33" rx="2.5" fill="#52b788"/><rect x="39" y="12" width="5" height="30" rx="2.5" fill="#2d6a4f"/><path d="M17 29h28" stroke="#d97706" stroke-width="3"/></g></svg>`,

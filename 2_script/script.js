@@ -1,8 +1,8 @@
 /* ==========================================================================
    Kitchen Safety & Culinary Simulator - Core Engine (2_script/script.js)
    Complete Gameplay Loop: Dynamic Tickets, Stocked Pantry/Fridge, Interactive
-   Drag-to-Clean Sink, Interactive Prep Counter, Stove & Oven, Safety Station,
-   and Plating Window.
+   Drag-to-Clean Sink, Interactive Prep Counter, 4-Burner Stove & Utensils,
+   Safety Station, and Plating Window.
    ========================================================================== */
 
 (function () {
@@ -117,7 +117,7 @@
     updateHUD();
   }
 
-  // --- BUILD DYNAMIC TICKETS (WITH OCCASIONAL CUSTOMER SWAPS) ---
+  // --- BUILD DYNAMIC TICKETS ---
   function buildTicketFromBase(baseRecipe, forceSwap) {
     const hasSubs = Array.isArray(baseRecipe.substitutions) && baseRecipe.substitutions.length > 0;
     const applySwap = hasSubs && forceSwap;
@@ -139,7 +139,7 @@
     const steps = [
       `1. Ticket Items: ${ingNames}`,
       `2. Sink: Turn tap on, scrub hands & produce clean, turn tap off`,
-      `3. Prep & Stove: Claw Grip to chop on lines, Oven Mitts to cook to 165°F+`,
+      `3. Prep & Stove: Claw Grip to chop; Mitts to move pots/pans; Spatula/Spoon to cook`,
       `4. Plating Window: Plate all 3 items & ring bell`
     ];
 
@@ -356,7 +356,6 @@
       </div>
 
       <div class="illustrated-kitchen-scene">
-        <!-- LEFT: OPEN WOODEN PANTRY CABINET -->
         <div class="wood-pantry-unit">
           <div class="pantry-door-left"></div>
           <div class="pantry-interior">
@@ -368,7 +367,6 @@
           <div class="pantry-door-right"></div>
         </div>
 
-        <!-- RIGHT: OPEN STAINLESS REFRIGERATOR + DOOR -->
         <div class="steel-fridge-unit">
           <div class="fridge-interior">
             <div class="unit-banner steel-banner">REFRIGERATOR (38°F)</div>
@@ -385,7 +383,6 @@
         </div>
       </div>
 
-      <!-- BOTTOM: WOODEN COUNTERTOP & WOVEN CHEF'S BASKET -->
       <div class="wood-countertop">
         <div class="woven-basket-frame">
           <div class="basket-header">
@@ -734,6 +731,278 @@
       dragItemEl.addEventListener("pointerup", onPointerUp);
       dragItemEl.addEventListener("pointercancel", onPointerUp);
     }
+  }
+
+  // --- MINIGAME 3: PREP COUNTER (GLIDING KNIFE, GUIDELINES, CLAW GRIP & BAND-AID) ---
+  function renderPrepMinigame() {
+    const choppableItems = state.basket.filter((item) => item.needsChop);
+
+    if (
+      !state.activePrepItemId ||
+      !choppableItems.some((item) => item.id === state.activePrepItemId)
+    ) {
+      const nextUnchopped = choppableItems.find((i) => !i.chopped) || choppableItems[0];
+      state.activePrepItemId = nextUnchopped ? nextUnchopped.id : null;
+    }
+
+    const activeItem = choppableItems.find((i) => i.id === state.activePrepItemId) || null;
+    const guidePercents = [34, 52, 70];
+    const cutsDone =
+      activeItem && Array.isArray(activeItem.chopCutsDone)
+        ? activeItem.chopCutsDone
+        : [false, false, false];
+    const completedCutsCount = cutsDone.filter(Boolean).length;
+
+    let prepBannerClass = "unsafe";
+    let prepBannerMsg = "Toggle the Claw Grip ON to curl your fingers safely back before chopping!";
+    if (state.handInjured) {
+      prepBannerClass = "danger";
+      prepBannerMsg = "🩹 Your finger is nicked! Close this counter and visit the Safety Station (bottom-left) for a Band-Aid!";
+    } else if (!activeItem) {
+      prepBannerClass = "safe";
+      prepBannerMsg = "Gather fresh produce from the Fridge & Pantry and rinse it at the Sink first!";
+    } else if (!activeItem.washed) {
+      prepBannerClass = "danger";
+      prepBannerMsg = `⚠️ ${activeItem.name} still has dirt on it! Wash it at the Sink before chopping.`;
+    } else if (activeItem.chopped) {
+      prepBannerClass = "safe";
+      prepBannerMsg = `✅ ${activeItem.name} is sliced and ready for cooking or plating!`;
+    } else if (state.clawGripActive) {
+      prepBannerClass = "safe";
+      prepBannerMsg = "✊ Claw Grip ON! Click/Tap the Cutting Board when the gliding knife lines up with a dashed guideline!";
+    }
+
+    const handGraphicSVG = state.handInjured
+      ? `
+        <svg viewBox="0 0 120 95" class="prep-hand-svg injured">
+          <path d="M18 68 C18 48 34 42 54 44 L86 46 C93 46 93 55 86 55 L64 55 L92 58 C99 58 99 67 92 67 L64 66 L88 70 C94 71 93 79 86 78 L58 75 C42 82 18 80 18 68 Z" fill="#f4c29f" stroke="#7c4a2d" stroke-width="2.5"/>
+          <path d="M78 45 L86 54 M86 45 L78 54" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="82" cy="50" r="8" fill="rgba(220, 38, 38, 0.28)"/>
+          <text x="60" y="26" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">OUCH! NICKED!</text>
+        </svg>
+      `
+      : state.clawGripActive
+      ? `
+        <svg viewBox="0 0 120 95" class="prep-hand-svg safe-claw">
+          <path d="M12 58 C12 40 28 34 46 36 C56 37 62 44 62 54 C62 63 55 68 48 67 C43 66 42 58 46 54 C40 54 38 66 43 72 C34 76 12 72 12 58 Z" fill="#f4c29f" stroke="#15803d" stroke-width="2.8"/>
+          <path d="M47 42 C53 44 55 52 51 58" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="6" y="74" width="66" height="16" rx="8" fill="#16a34a"/>
+          <text x="39" y="85" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">CLAW GRIP</text>
+        </svg>
+      `
+      : `
+        <svg viewBox="0 0 120 95" class="prep-hand-svg unsafe-flat">
+          <path d="M12 64 C12 46 28 40 48 42 L98 43 C105 43 105 51 98 51 L62 51 L104 54 C111 54 111 62 104 62 L62 61 L100 65 C106 66 105 74 98 73 L56 70 C40 78 12 76 12 64 Z" fill="#f4c29f" stroke="#dc2626" stroke-width="2.6"/>
+          <rect x="14" y="74" width="84" height="16" rx="8" fill="#dc2626"/>
+          <text x="56" y="85" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">FINGERS EXPOSED!</text>
+        </svg>
+      `;
+
+    stationModalBody.innerHTML = `
+      <div class="prep-guide-banner ${prepBannerClass}">
+        ${prepBannerMsg}
+      </div>
+
+      <div class="claw-banner ${state.clawGripActive ? "safe" : "unsafe"}">
+        <div class="claw-info">
+          <strong>${state.clawGripActive ? "✊ Claw Grip Active (Fingers Curled Back)" : "🖐️ Flat Hand Position (Danger Zone!)"}</strong>
+          <span>Click the toggle or hold <strong>Shift</strong> to tuck your fingertips safely</span>
+        </div>
+        <button
+          type="button"
+          id="btn-toggle-claw"
+          class="mg-action-btn ${state.clawGripActive ? "done" : "warn"}"
+          ${state.handInjured ? "disabled" : ""}
+        >
+          ${state.clawGripActive ? "✅ Claw Grip ON" : "✊ Apply Claw Grip"}
+        </button>
+      </div>
+
+      <div id="cutting-board-arena" class="cutting-board-arena">
+        <div class="board-label">SANITARY WOOD CUTTING BOARD — CLICK / TAP TO CHOP ON THE LINES</div>
+
+        ${
+          !activeItem
+            ? `<p class="basin-desc" style="margin:36px 0;">No ingredients to slice yet. Visit the <strong>Fridge &amp; Pantry</strong> first!</p>`
+            : `
+              <div class="board-stage">
+                <div class="board-food-target">
+                  ${INGREDIENT_ART[activeItem.id] || `<span style="font-size:3.5rem;">${activeItem.icon}</span>`}
+                </div>
+
+                ${guidePercents
+                  .map(
+                    (pct, idx) => `
+                  <div
+                    class="cut-guideline ${cutsDone[idx] ? "sliced" : ""}"
+                    style="left: ${pct}%;"
+                  >
+                    <span class="cut-line-badge">${cutsDone[idx] ? "✓" : idx + 1}</span>
+                  </div>
+                `
+                  )
+                  .join("")}
+
+                <div class="board-hand-layer ${state.clawGripActive ? "claw-pos" : "exposed-pos"}">
+                  ${handGraphicSVG}
+                </div>
+
+                ${
+                  !activeItem.chopped && !state.handInjured
+                    ? `
+                  <div id="gliding-knife" class="gliding-knife" style="left: ${state.knifePos}%;">
+                    <div class="knife-handle"></div>
+                    <div class="knife-blade"></div>
+                    <div class="knife-aim-dot"></div>
+                  </div>
+                `
+                    : ""
+                }
+              </div>
+
+              <div class="board-footer-bar">
+                <span><strong>${activeItem.name}</strong> — Cuts: <strong>${completedCutsCount} / 3</strong>${
+                  activeItem.sloppyCuts > 0
+                    ? ` <span class="sloppy-tag">(${activeItem.sloppyCuts} Off-Line)</span>`
+                    : ""
+                }</span>
+
+                <button
+                  type="button"
+                  id="btn-discard-prep-item"
+                  class="trash-item-btn"
+                  title="Throw away this ingredient and grab a fresh one from the Pantry/Fridge"
+                >
+                  🗑️ Discard &amp; Re-Get
+                </button>
+              </div>
+            `
+        }
+      </div>
+
+      ${
+        choppableItems.length > 0
+          ? `
+        <div class="sink-tray-bar">
+          ${choppableItems
+            .map(
+              (item) => `
+            <button
+              type="button"
+              class="sink-select-btn ${item.id === state.activePrepItemId ? "selected" : ""} ${item.chopped ? "clean-item" : "dirty-item"}"
+              data-prep-id="${item.id}"
+            >
+              <span>${item.icon} ${item.name}</span>
+              <span class="sink-pill-badge">${item.chopped ? (item.sloppyCuts > 0 ? "⚠️ Uneven" : "✅ Sliced") : "🔪 Needs Chop"}</span>
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+      `
+          : ""
+      }
+    `;
+
+    const clawBtn = document.getElementById("btn-toggle-claw");
+    if (clawBtn) {
+      clawBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.handInjured) return;
+        state.clawGripActive = !state.clawGripActive;
+        renderPrepMinigame();
+      });
+    }
+
+    stationModalBody.querySelectorAll("[data-prep-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activePrepItemId = btn.dataset.prepId;
+        renderPrepMinigame();
+      });
+    });
+
+    const discardBtn = document.getElementById("btn-discard-prep-item");
+    if (discardBtn && activeItem) {
+      discardBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.basket = state.basket.filter((b) => b.id !== activeItem.id);
+        state.activePrepItemId = null;
+        updateHUD();
+        showToast(`🗑️ Discarded ${activeItem.name}! Grab a fresh one at the Fridge & Pantry and wash it at the Sink.`);
+        renderPrepMinigame();
+      });
+    }
+
+    const boardArena = document.getElementById("cutting-board-arena");
+    if (boardArena && activeItem && !activeItem.chopped) {
+      boardArena.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+
+        if (state.handInjured) {
+          showToast("🩹 Walk to the Safety Station (bottom-left) to put on a Band-Aid first!");
+          return;
+        }
+        if (state.contaminatedHands) {
+          applySafetyPenalty("NO_HANDWASH");
+          return;
+        }
+        if (!activeItem.washed) {
+          applySafetyPenalty("UNWASHED_PRODUCE");
+          return;
+        }
+
+        if (!state.clawGripActive) {
+          state.handInjured = true;
+          applySafetyPenalty("KNIFE_NICK");
+          renderPrepMinigame();
+          return;
+        }
+
+        const knifeEl = document.getElementById("gliding-knife");
+        if (knifeEl) {
+          knifeEl.classList.add("chopping");
+          setTimeout(() => knifeEl.classList.remove("chopping"), 120);
+        }
+
+        let matchedLineIdx = -1;
+        let bestDist = 999;
+        guidePercents.forEach((linePct, idx) => {
+          if (!activeItem.chopCutsDone[idx]) {
+            const dist = Math.abs(state.knifePos - linePct);
+            if (dist <= 6.5 && dist < bestDist) {
+              bestDist = dist;
+              matchedLineIdx = idx;
+            }
+          }
+        });
+
+        if (matchedLineIdx !== -1) {
+          activeItem.chopCutsDone[matchedLineIdx] = true;
+          const doneNow = activeItem.chopCutsDone.filter(Boolean).length;
+          if (doneNow >= 3) {
+            activeItem.chopped = true;
+            showToast(`🔪 Clean, even slices on ${activeItem.name}!`);
+          } else {
+            showToast(`✂️ Good cut! (${doneNow}/3 guidelines sliced)`);
+          }
+          renderPrepMinigame();
+        } else {
+          const nextOpenIdx = activeItem.chopCutsDone.findIndex((done) => !done);
+          if (nextOpenIdx !== -1) {
+            activeItem.chopCutsDone[nextOpenIdx] = true;
+            activeItem.sloppyCuts = (activeItem.sloppyCuts || 0) + 1;
+            applySafetyPenalty("SLOPPY_CUT");
+
+            if (activeItem.chopCutsDone.filter(Boolean).length >= 3) {
+              activeItem.chopped = true;
+            }
+            renderPrepMinigame();
+          }
+        }
+      });
+    }
+  }
+
   // --- MINIGAME 4: 4-BURNER STOVE & UTENSIL RACK ---
   function getBurnerCookwareSVG(item, isBurnerOn) {
     const isPan = item.cookware === "pan";
@@ -814,7 +1083,6 @@
         ${guideMsg}
       </div>
 
-      <!-- TOP BAR: OVEN MITTS (ONLY FOR MOVING POTS/PANS) + UTENSIL RACK -->
       <div class="stove-tools-row">
         <button
           type="button"
@@ -850,7 +1118,6 @@
         </button>
       </div>
 
-      <!-- 4-BURNER COMMERCIAL STOVETOP -->
       <div class="four-burner-stovetop">
         <div class="burners-grid">
           ${state.burners
@@ -925,7 +1192,6 @@
         </div>
       </div>
 
-      <!-- PREP TRAY: POTS & PANS WAITING TO BE PLACED ON A BURNER -->
       <div class="stove-prep-tray">
         <div class="shelf-title" style="margin-bottom:6px;">🧺 Cookware Ready for Stove (Select &amp; Click a Burner)</div>
         ${
@@ -959,7 +1225,6 @@
       </div>
     `;
 
-    // 1. Toggle Oven Mitts (only required for moving pots/pans)
     const mittsBtn = document.getElementById("btn-toggle-mitts");
     if (mittsBtn) {
       mittsBtn.addEventListener("click", () => {
@@ -969,7 +1234,6 @@
       });
     }
 
-    // 2. Select Utensil (Spatula vs. Spoon)
     stationModalBody.querySelectorAll("[data-utensil]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const chosen = btn.dataset.utensil;
@@ -978,7 +1242,6 @@
       });
     });
 
-    // 3. Select waiting pot/pan in tray
     stationModalBody.querySelectorAll("[data-select-cookware]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.selectedStoveItemId = btn.dataset.selectCookware;
@@ -986,7 +1249,6 @@
       });
     });
 
-    // 4. Turn individual Burner Knobs ON / OFF
     stationModalBody.querySelectorAll("[data-knob-idx]").forEach((knobBtn) => {
       knobBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1006,7 +1268,6 @@
       });
     });
 
-    // 5. Click a Burner Cell to Place Pot/Pan, Flip Meat, Stir Veggies/Rice, or Remove Finished Cookware
     stationModalBody.querySelectorAll(".burner-cell").forEach((cell) => {
       cell.addEventListener("click", (e) => {
         if (e.target.closest(".burner-knob-btn")) return;
@@ -1031,7 +1292,6 @@
             showToast(`Chop ${item.name} at the Prep Counter before cooking!`);
             return;
           }
-          // Require Oven Mitts if placing onto an already-hot/lit burner
           if (burner.on && !state.wearingOvenMitts) {
             applySafetyPenalty("NO_OVEN_MITTS");
             return;
@@ -1560,6 +1820,30 @@
     state.targetPoint = { x: clickX, y: clickY };
   });
 
+  function triggerStoveFire() {
+    state.stoveOnFire = true;
+    state.burners.forEach((b) => {
+      b.on = false;
+      b.itemId = null;
+      b.wasteTimer = 0;
+    });
+    state.basket.forEach((item) => {
+      if (item.needsCook && !item.cooked) {
+        item.cooking = false;
+        item.cookProgress = 0;
+        item.burnerIndex = null;
+        item.flipped = false;
+        item.needsFlip = false;
+        item.stirNeeded = 0;
+        item.burnRisk = 0;
+      }
+    });
+    applySafetyPenalty("STOVE_FIRE");
+    if (state.activeMinigame === "stove") {
+      openStationModal(KITCHEN_STATIONS.find((s) => s.id === "stove"));
+    }
+  }
+
   // --- UPDATE LOOP ---
   let stoveRenderTick = 0;
 
@@ -1585,7 +1869,6 @@
       }
     }
 
-    // Penalize any stove burner left ON with nothing cooking on it
     for (const burner of state.burners) {
       if (burner.on && burner.itemId === null) {
         burner.wasteTimer += dt;
@@ -1608,14 +1891,12 @@
         anyActiveBurner = true;
 
         if (item.cookStyle === "flip") {
-          // Meats cook up to ~48% on side 1, pause/sizzle until flipped, then cook to 100%
           if (!item.flipped) {
             item.cookProgress += dt * 8.5;
             if (item.cookProgress >= 45) {
               item.needsFlip = true;
             }
             if (item.cookProgress >= 68) {
-              // Overcooked bottom side without flipping -> Stove fire!
               triggerStoveFire();
               break;
             }
@@ -1627,7 +1908,6 @@
             }
           }
         } else {
-          // Vegetables & Rice need occasional stirring while simmering
           item.cookProgress += dt * 7.5;
           item.burnRisk = (item.burnRisk || 0) + dt * 11;
           if (item.burnRisk >= 45) {
@@ -1687,28 +1967,28 @@
       } else {
         state.targetPoint = null;
       }
-  function triggerStoveFire() {
-    state.stoveOnFire = true;
-    state.burners.forEach((b) => {
-      b.on = false;
-      b.itemId = null;
-      b.wasteTimer = 0;
-    });
-    state.basket.forEach((item) => {
-      if (item.needsCook && !item.cooked) {
-        item.cooking = false;
-        item.cookProgress = 0;
-        item.burnerIndex = null;
-        item.flipped = false;
-        item.needsFlip = false;
-        item.stirNeeded = 0;
-        item.burnRisk = 0;
-      }
-    });
-    applySafetyPenalty("STOVE_FIRE");
-    if (state.activeMinigame === "stove") {
-      openStationModal(KITCHEN_STATIONS.find((s) => s.id === "stove"));
+    } else if (vx !== 0 || vy !== 0) {
+      const len = Math.hypot(vx, vy);
+      vx /= len;
+      vy /= len;
     }
+
+    if (vx !== 0 || vy !== 0) {
+      const stepX = vx * state.chef.speed * dt;
+      const stepY = vy * state.chef.speed * dt;
+      if (canMoveTo(state.chef.x + stepX, state.chef.y)) state.chef.x += stepX;
+      if (canMoveTo(state.chef.x, state.chef.y + stepY)) state.chef.y += stepY;
+    }
+
+    state.nearbyStation = findNearbyStation();
+    if (state.nearbyStation) {
+      interactPromptEl.classList.remove("hidden");
+      interactTextEl.innerHTML = `Press <strong>E</strong> or tap <strong>USE</strong> for <strong>${state.nearbyStation.name}</strong>`;
+    } else {
+      interactPromptEl.classList.add("hidden");
+    }
+
+    updateHUD();
   }
 
   // --- CUSTOM TOP-DOWN KITCHEN STATION VISUALS ---
@@ -1876,7 +2156,7 @@
 
     const cols = [st.x + 38, st.x + st.width - 38];
     const rows = [st.y + 24, st.y + st.height - 24];
-    const burnerOrder = [2, 3, 0, 1]; // Top row = Back Left/Right, Bottom row = Front Left/Right
+    const burnerOrder = [2, 3, 0, 1];
     let slotCounter = 0;
 
     rows.forEach((by) => {
