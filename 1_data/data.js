@@ -32,7 +32,7 @@ const KITCHEN_STATIONS = [
     y: 35,
     width: 165,
     height: 85,
-    description: "Chop ingredients safely on the cutting board."
+    description: "Use the Claw Grip and slice along the dashed cut guidelines!"
   },
   {
     id: "stove",
@@ -46,13 +46,13 @@ const KITCHEN_STATIONS = [
   },
   {
     id: "safety",
-    name: "Fire Safety Station",
-    icon: "🧯",
+    name: "Safety Station",
+    icon: "⛑️",
     x: 35,
     y: 380,
     width: 165,
     height: 85,
-    description: "Grab the Fire Extinguisher in case a stove fire breaks out!"
+    description: "Grab the Fire Extinguisher or a First-Aid Band-Aid for minor cuts!"
   },
   {
     id: "plating",
@@ -94,6 +94,14 @@ const SAFETY_RULES = {
   WATER_LEFT_ON: {
     penalty: 5,
     message: "Water Waste Alert: You left the sink tap running! Return to the sink and turn it off!"
+  },
+  KNIFE_NICK: {
+    penalty: 15,
+    message: "Ouch! You sliced without the Claw Grip! Walk to the Safety Station to get a Band-Aid!"
+  },
+  SLOPPY_CUT: {
+    penalty: 5,
+    message: "Uneven Cut: Missed the guideline! Food cooks unevenly unless you discard and re-prep."
   }
 };
 
